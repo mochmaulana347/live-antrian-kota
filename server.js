@@ -326,17 +326,28 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store', ...SEC }).end(html);
       return;
     }
-    if (url.pathname === '/editor' || url.pathname === '/editor/' || url.pathname === '/editor/index.html'
-        || url.pathname === '/editor/assets.js' || url.pathname === '/editor/queue-town-scene.json'
-        || url.pathname === '/editor/kota' || url.pathname === '/editor/kota.html'
-        || url.pathname === '/editor/kota-luas.js' || url.pathname === '/editor/kota-luas-scene.json') {
-      const file = url.pathname.endsWith('kota-luas.js') ? './editor/kota-luas.js'
-        : url.pathname.endsWith('kota-luas-scene.json') ? './editor/kota-luas-scene.json'
-        : url.pathname.endsWith('kota') || url.pathname.endsWith('kota.html') ? './editor/kota.html'
-        : url.pathname.endsWith('assets.js') ? './editor/assets.js'
-        : url.pathname.endsWith('.json') ? './editor/queue-town-scene.json' : './editor/index.html';
+    const EDITOR_FILES = {
+      '/editor': './editor/index.html', '/editor/': './editor/index.html',
+      '/editor/index.html': './editor/index.html',
+      '/editor/assets.js': './editor/assets.js',
+      '/editor/queue-town-scene.json': './editor/queue-town-scene.json',
+      '/editor/kota': './editor/kota.html', '/editor/kota.html': './editor/kota.html',
+      '/editor/kota-luas.js': './editor/kota-luas.js',
+      '/editor/kota-luas-scene.json': './editor/kota-luas-scene.json',
+      '/editor/karakter': './editor/karakter.html',
+      '/editor/karakter.html': './editor/karakter.html',
+      '/editor/karakter.js': './editor/karakter.js',
+      '/editor/GLTFLoader.js': './editor/GLTFLoader.js',
+      '/editor/models/character-female-a.glb': './editor/models/character-female-a.glb',
+      '/editor/models/character-female-d.glb': './editor/models/character-female-d.glb',
+      '/editor/models/character-male-a.glb': './editor/models/character-male-a.glb',
+      '/editor/models/character-worker.glb': './editor/models/character-worker.glb',
+    };
+    if (EDITOR_FILES[url.pathname]) {
+      const file = EDITOR_FILES[url.pathname];
       const type = file.endsWith('.js') ? 'text/javascript'
-        : file.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8';
+        : file.endsWith('.json') ? 'application/json'
+        : file.endsWith('.glb') ? 'model/gltf-binary' : 'text/html; charset=utf-8';
       const body = await readFile(new URL(file, import.meta.url));
       res.writeHead(200, { 'Content-Type': type, 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store', ...SEC }).end(body);
       return;

@@ -134,3 +134,50 @@ bisa dibuka lewat `TownAssets.Effects` + `fx.setGate(kota.gate)`.
 
 File `kota-luas-scene.json` adalah scene lengkapnya untuk
 **threejs.org/editor** (File > Import), sama seperti scene Queue Town.
+
+## Karakter low-poly beranimasi (`karakter.js`)
+
+Buat scene animasi, sekarang ada karakter low-poly sungguhan dengan
+animasi jadi yang halus (bukan prosedural). Aplikasi live antrean kota
+tidak berubah; karakter blocky lama tetap ada.
+
+- **Sumber model**: Kenney — paket *Mini Characters* 2.0,
+  https://kenney.nl/assets/mini-characters
+- **Lisensi**: **CC0 1.0** (domain publik; boleh komersial, kredit
+  tidak wajib). Teks lisensi aslinya ada di
+  `models/LICENSE-Kenney-Mini-Characters.txt`.
+- **Varian di repo** (`editor/models/`, tekstur sudah ditanam ke GLB):
+  `female-a` (Perempuan A), `female-d` (Perempuan D),
+  `male-a` (Laki-laki A), `worker` (Pekerja/petugas).
+- **32 klip animasi per karakter**: `idle`, `walk`, `sprint` (lari),
+  `jump`, `fall`, `crouch`, `sit`, `drive`, `die`, `pick-up`,
+  `emote-yes` (mengangguk), `emote-no` (menggeleng),
+  `interact-right` (melambai/interaksi), `interact-left`,
+  `holding-*`, `attack-melee-*`, `attack-kick-*`, `wheelchair-*`,
+  dan `static`.
+
+Pratinjau: **http://localhost:3000/editor/karakter** — empat karakter
+jalan-jalan di alun-alun Kota Luas, tombol semua animasi, klik tanah
+untuk menyuruh karakter terpilih jalan ke sana.
+
+Pakai di scene animasi:
+
+```html
+<script src="../public/three.min.js"></script>
+<script src="GLTFLoader.js"></script>   <!-- loader lokal r128 -->
+<script src="karakter.js"></script>
+<script>
+  const hero = await KarakterLowPoly.muat('female-a', { tinggi: 2.6 });
+  scene.add(hero.group);
+  hero.daftarAnimasi();        // [{nama:'idle', label:'Idle'}, ...]
+  hero.mainkan('interact-right'); // melambai, crossfade halus, lalu idle
+  hero.jalanKe(6, 10);            // jalan ke titik (x,z) sambil menghadap arah
+  hero.jalanKe(-8, 0, { lari: true });
+  // tiap frame:
+  hero.update(dt);
+</script>
+```
+
+`baseUrl` bisa diatur bila folder `models/` tidak sejajar halaman
+(bawaan `models/`). Di server lokal, model dilayani dari
+`/editor/models/*.glb`, jadi halaman di `/editor/karakter` langsung jalan.

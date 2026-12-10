@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karakter Low-Poly — Kota Luas</title>
+<style>
+:root{color-scheme:dark;--bg:#12262e;--panel:#1a333d;--ink:#f4f1ea;--acc:#ffcf3f;--line:#33505a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:17px;margin:0 8px 0 0}
+button{font:inherit;font-size:14px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:#12262e;color:var(--ink);padding:0 12px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--acc)}
+button.on{background:var(--acc);color:#2a1d00;border:0}
+main{flex:1;display:flex;min-height:0}
+#panel{width:250px;flex:none;background:var(--panel);border-right:1px solid var(--line);padding:10px;overflow:auto}
+#panel h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin:10px 0 8px}
+#panel h2:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.grid button{font-size:12.5px;padding:6px 4px;min-height:34px}
+.wide{display:block;width:100%;margin-bottom:6px;text-align:left}
+#view{flex:1;position:relative;min-width:0}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#hintbar{position:absolute;left:10px;bottom:10px;background:rgba(10,25,30,.82);padding:7px 11px;border-radius:9px;font-size:12.5px;pointer-events:none;max-width:92%}
+#status{position:absolute;left:10px;top:10px;background:rgba(10,25,30,.82);padding:8px 13px;border-radius:10px;pointer-events:none}
+@media(max-width:820px){#panel{width:170px}}
+</style></head><body>
+<header>
+  <h1>🧍 Karakter Low-Poly di Kota Luas</h1>
+  <button id="patrolBtn" class="on">🚶 Jalan-jalan di alun-alun: ON</button>
+  <button id="waveBtn">👋 Semua melambai</button>
+  <a href="kota.html"><button>🏙️ Map kota</button></a>
+</header>
+<main>
+  <aside id="panel">
+    <h2>Karakter terpilih</h2>
+    <div id="charList"></div>
+    <h2>Animasi</h2>
+    <div id="animList" class="grid"></div>
+    <p style="opacity:.75;font-size:12.5px">Model Kenney “Mini Characters” (CC0), 32 klip animasi bawaan. Klik tanah di alun-alun untuk menyuruh karakter terpilih jalan ke sana.</p>
+  </aside>
+  <section id="view">
+    <div id="status">Memuat karakter…</div>
+    <div id="hintbar">Seret = putar kamera • roda mouse = zoom • Shift+seret = geser • klik tanah = jalan ke sana</div>
+  </section>
+</main>
+<script>
+  document.write('<script src="' + (location.protocol.indexOf('http') === 0 ? '/three.min.js' : '../public/three.min.js') + '"><\/script>');
+</script>
+<script src="GLTFLoader.js"></script>
+<script src="assets.js"></script>
+<script src="kota-luas.js"></script>
+<script src="karakter.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const view=$('view');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+view.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(52,1,.1,900);
+const kota=KotaLuas.buildKotaLuas(scene);
+const fx=new TownAssets.Effects(scene);
+fx.setGate(kota.gate);
+
+/* kamera orbit, mulai di alun-alun */
+const cam={target:new THREE.Vector3(0,1.5,2),theta:.5,phi:.95,dist:26,
+  goalTarget:new THREE.Vector3(0,1.5,2),goalTheta:.5,goalPhi:.95,goalDist:26};
+function applyCam(){
+  const sp=Math.sin(cam.phi);
+  camera.position.set(
+    cam.target.x+cam.dist*sp*Math.sin(cam.theta),
+    cam.target.y+cam.dist*Math.cos(cam.phi),
+    cam.target.z+cam.dist*sp*Math.cos(cam.theta));
+  camera.lookAt(cam.target);
+}
+let drag=null,moved=0;
+const el=renderer.domElement;
+el.addEventListener('contextmenu',e=>e.preventDefault());
+el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);moved=0;
+  drag={x:e.clientX,y:e.clientY,pan:e.shiftKey||e.button===2};});
+el.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+  moved+=Math.abs(dx)+Math.abs(dy);
+  if(drag.pan){
+    const s=cam.dist*.0016,sin=Math.sin(cam.theta),cos=Math.cos(cam.theta);
+    cam.goalTarget.x-=(dx*cos)*s;cam.goalTarget.z+=(dx*sin)*s;
+    cam.goalTarget.y=Math.max(0,Math.min(30,cam.goalTarget.y+dy*s));
+  }else{
+    cam.goalTheta-=dx*.005;
+    cam.goalPhi=Math.max(.12,Math.min(1.5,cam.goalPhi-dy*.005));
+  }
+});
+el.addEventListener('pointerup',e=>{
+  const klik=moved<6&&drag&&!drag.pan;drag=null;
+  if(!klik||!terpilih)return;
+  const r=el.getBoundingClientRect();
+  const ndc=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+  const ray=new THREE.Raycaster();ray.setFromCamera(ndc,camera);
+  const titik=new THREE.Vector3();
+  if(ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),titik)){
+    terpilih.jalanKe(
+      Math.max(-30,Math.min(30,titik.x)),
+      Math.max(-30,Math.min(30,titik.z)));
+  }
+});
+el.addEventListener('wheel',e=>{e.preventDefault();
+  cam.goalDist=Math.max(6,Math.min(160,cam.goalDist*(e.deltaY>0?1.12:.89)));},{passive:false});
+
+/* karakter low-poly di alun-alun */
+const VARIAN=['female-a','female-d','male-a','worker'];
+const POSISI=[[-5,6],[5,7],[-2,-3],[7,-2]];
+const karakter=[];
+let terpilih=null,patroli=true;
+const RUTE=[[-8,10],[8,11],[10,-4],[0,-9],[-10,-5],[-6,4]];
+
+function patroliBerikut(k){
+  if(!patroli)return;
+  const t=RUTE[Math.floor(Math.random()*RUTE.length)];
+  k.jalanKe(t[0]+(Math.random()*3-1.5),t[1]+(Math.random()*3-1.5),{
+    lari:Math.random()<.25,
+    selesai:()=>setTimeout(()=>patroliBerikut(k),600+Math.random()*1800),
+  });
+}
+function pilih(k){
+  terpilih=k;
+  document.querySelectorAll('#charList button').forEach(b=>
+    b.classList.toggle('on',b.dataset.varian===k.varian));
+  const list=$('animList');list.innerHTML='';
+  k.daftarAnimasi().forEach(a=>{
+    const b=document.createElement('button');
+    b.textContent=a.label;b.title=a.nama;
+    b.onclick=()=>{k.tujuan=null;k.mainkan(a.nama);};
+    list.appendChild(b);
+  });
+  $('status').textContent=k.nama+' — '+k.daftarAnimasi().length+' animasi tersedia';
+}
+Promise.all(VARIAN.map((v,i)=>KarakterLowPoly.muat(v,{tinggi:2.6}).then(k=>{
+  k.group.position.set(POSISI[i][0],0,POSISI[i][1]);
+  k.group.rotation.y=Math.random()*Math.PI*2;
+  scene.add(k.group);karakter.push(k);
+  const b=document.createElement('button');
+  b.className='wide';b.dataset.varian=v;b.textContent=k.nama;
+  b.onclick=()=>pilih(k);
+  $('charList').appendChild(b);
+  return k;
+}))).then(()=>{
+  pilih(karakter[0]);
+  karakter.forEach((k,i)=>setTimeout(()=>patroliBerikut(k),i*700));
+}).catch(e=>{
+  $('status').textContent='Gagal memuat karakter: '+(e&&e.message||e);
+  console.error(e);
+});
+
+$('patrolBtn').onclick=()=>{
+  patroli=!patroli;
+  $('patrolBtn').textContent='🚶 Jalan-jalan di alun-alun: '+(patroli?'ON':'OFF');
+  $('patrolBtn').classList.toggle('on',patroli);
+  if(patroli)karakter.forEach(k=>{if(!k.tujuan)patroliBerikut(k);});
+  else karakter.forEach(k=>k.berhenti());
+};
+$('waveBtn').onclick=()=>karakter.forEach(k=>{k.tujuan=null;k.mainkan('interact-right');});
+
+function resize(){
+  const w=view.clientWidth,h=view.clientHeight;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize);resize();
+
+let last=performance.now();
+function frame(t){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,(t-last)/1000);last=t;const now=t/1000;
+  const k=1-Math.pow(.0018,dt);
+  cam.target.lerp(cam.goalTarget,k);
+  cam.theta+=(cam.goalTheta-cam.theta)*k;
+  cam.phi+=(cam.goalPhi-cam.phi)*k;
+  cam.dist+=(cam.goalDist-cam.dist)*k;
+  applyCam();
+  kota.update(dt,now);
+  fx.update(dt,now,null);
+  kota.characters.forEach(c=>TownAssets.animateCharacter(c,now,false,dt));
+  karakter.forEach(c=>c.update(dt));
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body></html>

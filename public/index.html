@@ -115,7 +115,7 @@ body.obs{padding:0;background:transparent}body.obs #panel{display:none}body.obs 
 </div>
 <div id="panel">
   <h1>Kontrol prototipe</h1>
-  <p>Komentar dummy masuk otomatis. Kamu juga bisa suntik komentar sendiri di bawah. Nanti bagian ini diganti TikTok-Live-Connector.</p>
+  <p>Mode live asli: komentar masuk dari TikTok (isi username di /panel, lalu mulai live). Panel ini cuma buat tes manual.</p>
   <label for="nm">Nama</label><input id="nm" value="budi_gaming">
   <label for="tx">Komentar</label><input id="tx" value="aku mau jadi CEO">
   <label for="ph">Foto profil (opsional)</label><input id="ph" type="file" accept="image/*">
@@ -123,7 +123,7 @@ body.obs{padding:0;background:transparent}body.obs #panel{display:none}body.obs 
   <button id="send">Kirim komentar</button>
   <button id="brude" class="alt">Acak: komen kasar (tes penjara)</button>
   <div class="row"><button id="bf" class="alt">Acak: follow</button><button id="bg" class="alt">Acak: gift</button></div>
-  <div class="row"><button id="auto" class="alt">Dummy otomatis: ON</button><button id="burst" class="alt">+5 komentar</button></div>
+  <div class="row"><button id="auto" class="alt">Dummy otomatis: OFF</button><button id="burst" class="alt">+5 komentar</button></div>
   <div id="log"></div>
 </div>
 <script>window.THREE_LOCAL=location.protocol.startsWith("http")&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)</script>
@@ -448,7 +448,7 @@ const pickNon=()=>rnd(queue.filter(q=>!q.follower)||[]);
 document.getElementById('brude').onclick=()=>addComment({name:rnd(NAMES)+Math.floor(Math.random()*99),text:rnd(['mau jadi bangsat','dasar goblok','cek www.judi.com'])});
 document.getElementById('bf').onclick=()=>{const c=pickNon();if(c)onFollow(c.name)};
 document.getElementById('bg').onclick=()=>{if(!queue.length)return;onGift(queue[queue.length-1].name,rnd([1,5,30,100,1000]))};
-let auto=!document.body.classList.contains('obs');setInterval(()=>{if(auto&&queue.length<6)dummy()},7000);if(auto){dummy();dummy()}
+let auto=false;setInterval(()=>{if(auto&&queue.length<6)dummy()},7000)
 document.getElementById('auto').onclick=e=>{auto=!auto;e.target.textContent='Dummy otomatis: '+(auto?'ON':'OFF')};
 document.getElementById('burst').onclick=()=>{for(let i=0;i<5;i++)dummy()};
 let photo=null;document.getElementById('ph').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>photo=r.result;r.readAsDataURL(f)};

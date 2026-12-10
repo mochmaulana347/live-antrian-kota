@@ -123,19 +123,19 @@ let ttStatus = cfg.tiktokUsername ? 'connecting' : 'off';
 let ttConn = null, ttGen = 0, ttTimer = null;
 function send(ev) { const line = `data: ${JSON.stringify(ev)}\n\n`; for (const c of clients) c.write(line); }
 function setTtStatus(st) { ttStatus = st; send({ type: 'status', status: st, user: cfg.tiktokUsername || '' }); }
-const who = u => ({ name: String(u?.uniqueId || 'viewer').slice(0, 24), avatar: (u?.profilePicture?.urls || []).find(x => /^https:\/\//.test(x)) || '', follower: (u?.followInfo?.followStatus || 0) >= 1 });
+const who = u => ({ name: String(u?.uniqueId || u?.displayId || u?.nickname || 'viewer').slice(0, 24), avatar: (u?.profilePicture?.urls || u?.avatarThumb?.urlList || []).find(x => /^https:\/\//.test(x)) || '', follower: (u?.followInfo?.followStatus || 0) >= 1 });
 function connectTikTok(gen) {
   const user = cfg.tiktokUsername;
   if (!user || gen !== ttGen) return;
   let conn; try { conn = new TikTokLiveConnection(user, {}); } catch (e) { console.log('[TikTok] gagal:', e?.message); ttTimer = setTimeout(() => connectTikTok(gen), 30000); return; }
   ttConn = conn;
   const alive = () => gen === ttGen && ttConn === conn;
-  conn.on(WebcastEvent.CHAT, m => { if (!alive()) return; const u = who(m.user); send({ type: 'comment', ...u, text: String(m.comment || '').slice(0, 120) }); });
+  conn.on(WebcastEvent.CHAT, m => { if (!alive()) return; const u = who(m.user); const text = String(m.comment || m.content || '').slice(0, 120); console.log('[chat]', u.name + ':', text); if (text) send({ type: 'comment', ...u, text }); });
   conn.on(WebcastEvent.FOLLOW, m => { if (alive()) send({ type: 'follow', name: who(m.user).name }); });
   conn.on(WebcastEvent.GIFT, m => {
     if (!alive()) return;
     if (m.giftDetails?.giftType === 1 && !m.repeatEnd) return; // tunggu combo selesai
-    send({ type: 'gift', name: who(m.user).name, coins: (m.giftDetails?.diamondCount || 1) * (m.repeatCount || 1) });
+    const coins = (m.giftDetails?.diamondCount || m.gift?.diamondCount || 1) * (m.repeatCount || 1); console.log('[gift]', who(m.user).name, coins); send({ type: 'gift', name: who(m.user).name, coins });
   });
   conn.on(ControlEvent.DISCONNECTED, () => { if (!alive()) return; setTtStatus('reconnecting'); console.log('[TikTok] terputus, coba lagi 10 detik...'); ttTimer = setTimeout(() => connectTikTok(gen), 10000); });
   conn.on(WebcastEvent.STREAM_END, () => { if (!alive()) return; setTtStatus('ended'); console.log('[TikTok] live selesai'); });

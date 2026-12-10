@@ -1,0 +1,51 @@
+LIVE ANTRIAN KOTA - cara jalanin (Windows)
+
+Sekali aja:
+1. Install Node.js versi LTS dari https://nodejs.org
+2. Buka folder ini, klik 2x "jalankan.bat" (pertama kali dia otomatis install paket).
+
+Tiap mau live:
+1. Klik 2x "jalankan.bat". Biarkan jendela hitamnya tetap terbuka.
+2. Tes di browser: http://localhost:3000
+   (klik halaman sekali biar browser ngizinin suara)
+3. Di OBS / TikTok LIVE Studio: tambah "Browser Source"
+   URL: http://localhost:3000/?obs   Lebar 1080, Tinggi 1920
+   (?obs = tanpa panel kontrol, layar penuh)
+   Kalau localhost tidak kebuka, pakai http://127.0.0.1:3000/?obs
+   Centang "Control audio via OBS" kalau mau suara masuk ke live.
+
+Panel pengaturan AI:
+- Buka http://localhost:3000/panel
+- Provider: DeepSeek (bawaan) atau Custom endpoint (OpenAI-compatible).
+- Isi Base URL, API Key, dan Model, lalu klik "Tes Koneksi LLM" buat cek,
+  kemudian "Simpan". Pengaturan tersimpan di config.json di folder ini.
+- API key yang sudah tersimpan tampil tersamar (••••1234). Kalau kolom key
+  dibiarkan tersamar/kosong saat Simpan, key lama tidak diganti.
+- Cara lama lewat file .env (DEEPSEEK_API_KEY, DEEPSEEK_MODEL,
+  TIKTOK_USERNAME) tetap bisa dan jadi nilai awal panel.
+- Kalau key kosong/salah, pengurus otomatis pakai template balasan.
+- AI mendeteksi bahasa komen: balas + suara ikut bahasa viewer.
+- Ubah gaya balasan di server.js bagian SYSTEM.
+
+Suara:
+- Pengurus: id-ID-ArdiNeural (cowok), viewer: id-ID-GadisNeural (cewek).
+  Ganti di server.js bagian VOICES.
+- Butuh internet (Edge TTS punya Microsoft).
+
+Karakter:
+- Model blocky gaya Town Gate: rambut berjumbai, baju bertekstur kain
+  (kotak-kotak/garis/batik/koko/rompi), mata besar alis tebal, kedip,
+  mulut bergerak saat bicara. Pengurus pakai topi officer + dasi.
+
+Keamanan (sudah aktif otomatis):
+- AI tidak punya akses/alat apa pun ke laptop: cuma terima teks, balas teks.
+- Server hanya bisa dibuka dari laptop ini (127.0.0.1), Host wajib localhost.
+  Satu-satunya POST yang diterima adalah simpan/tes pengaturan dari panel.
+- /keeper, /tts, /events, dan /api/* butuh token acak yang dibuat ulang tiap
+  server dijalankan, jadi website lain yang kamu buka di browser tidak bisa
+  memakainya. Panel juga hanya jalan dari laptop ini.
+- Komen berisi link, kata kasar, atau < > ditolak sebelum sampai ke AI; balasan AI juga disaring.
+- Maksimal 300 panggilan AI per jam (anti spam kuras saldo).
+- three.js disimpan lokal (tidak diambil dari internet saat live).
+- Jangan bagikan isi folder ini / API key / config.json ke orang lain.
+  Jangan port-forward port 3000.

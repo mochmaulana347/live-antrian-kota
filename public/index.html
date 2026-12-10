@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live antrian kota</title>
+<meta name="claude:search" content="Prototipe adegan 3D vertikal untuk live streaming: antrian warga di kota, penjaga gerbang bertanya mau jadi apa, lalu memberi pass. Kamera berpindah antara penjaga dan penonton yang berkomentar, dengan kartu chat nama dan foto. Mirip overlay interaktif TikTok Live.">
+<style>
+/* VOICE playful town show, readable at phone size
+   IDEA a tiny diorama town seen by a TV camera crew
+   PICTURE the 9:16 3D stage itself, full height
+   COLOUR sky teal, warm sand ground, gate coral, pass gold
+   TYPE Baloo 2 for chat cards, system sans for controls */
+:root{color-scheme:dark;--bg:#0f1a1f;--ink:#f4f1ea;--acc:#ffcf3f;--gate:#ff6b5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:20px;justify-content:center;padding:16px}
+#stage{position:relative;height:min(92vh,960px);aspect-ratio:9/16;max-width:100%;border-radius:18px;overflow:hidden;background:#8fd3e0}
+#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.ov{position:absolute;pointer-events:none;font-family:'Baloo 2',system-ui,sans-serif}
+#chat{top:6.5%;left:4%;right:4%;opacity:0;transform:translateY(-16px);transition:opacity .4s,transform .55s cubic-bezier(.2,1.2,.4,1);font-family:system-ui,sans-serif}
+#chat.on{opacity:1;transform:none}
+#chat .fm{border-radius:14px;overflow:hidden;box-shadow:0 12px 30px rgba(10,40,36,.35);background:radial-gradient(circle at 20% 0,#fffaf0,#f3ecdc)}
+#chat .bar{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,#127a6c,#0b4d45);color:#ffd98a;padding:7px 12px;border-bottom:3px solid #ff6b5a}
+#chat .bar b{font-size:15px;font-weight:900;letter-spacing:.1em;display:flex;align-items:center;gap:6px;color:#fff}#chat .bar b svg{width:18px;height:18px;color:#ffd98a}
+#chat .bar em{font-style:normal;text-align:right;font-size:10px;font-weight:800;letter-spacing:.14em;line-height:1.2}#chat .bar em small{display:block;color:#cfe9e4;letter-spacing:.08em}
+#chat .bd{position:relative;display:flex;gap:12px;padding:10px 12px 12px}
+#chat .pic{flex:none;width:68px;height:84px;border-radius:8px;overflow:hidden;background:#163c38;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.25);transform:rotate(-3deg);position:relative}
+#chat .pic::after{content:"";position:absolute;top:-6px;left:50%;width:30px;height:12px;margin-left:-15px;background:rgba(255,107,90,.75);transform:rotate(4deg)}
+#chat .pic img{width:100%;height:100%;object-fit:cover;display:block}
+#chat .flds{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+#chat .flds i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.14em;color:#c0563f}
+#chat .nm{font-size:17px;font-weight:900;color:#163c38;line-height:1.1;overflow-wrap:anywhere}
+#chat .rs{font-size:14px;font-weight:600;color:#163c38;line-height:1.2;overflow-wrap:anywhere}
+#chat .rl{font-size:16px;font-weight:900;color:#163c38;transition:color .3s}#chat .rl.pend{color:#9aa3a1;font-style:italic;font-weight:700}
+#chat .chip{position:absolute;top:8px;right:10px;background:#ff6b5a;color:#fff;font-size:10px;font-weight:900;letter-spacing:.1em;padding:3px 8px;border-radius:20px;display:none}#chat.fol .chip{display:block}
+#chat .apv{position:absolute;right:12px;bottom:10px;border:3px solid #127a6c;color:#127a6c;font-weight:900;font-size:18px;letter-spacing:.08em;padding:2px 10px;border-radius:6px;transform:rotate(-12deg) scale(2.5);opacity:0;text-align:center;line-height:1}
+#chat .apv small{display:block;font-size:8px;letter-spacing:.12em}
+#chat.jail .apv{border-color:#b00020;color:#b00020}
+#chat.ok .apv{animation:apv .35s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes apv{to{opacity:.85;transform:rotate(-12deg) scale(1)}}
+.bub .who{display:flex;gap:6px;align-items:center;font-size:13px;color:#b5361f;margin-bottom:2px}.bub .who img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.bub::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:inherit}
+.bub{position:absolute;border-top:0 solid;background:#fff;color:#1b1b1b;padding:8px 12px;border-radius:14px;font-size:16px;font-weight:600;max-width:60%;transform:translate(-50%,-100%);opacity:0;transition:opacity .25s}
+.bub{border-top-color:#fff}.bub.k{border-top-color:var(--gate)}
+.bub.on{opacity:1}.bub.k{background:var(--gate);color:#fff}
+#pass{left:21%;right:21%;bottom:9%;perspective:1400px;opacity:0;transform:translateY(60px);transition:opacity .4s,transform .6s cubic-bezier(.2,1.3,.4,1)}
+#pass.on{opacity:1;transform:none}
+.book{position:relative;width:100%;aspect-ratio:1.45;transform:translateX(-25%);transition:transform .9s cubic-bezier(.5,0,.2,1);transform-style:preserve-3d}
+#pass.open .book{transform:none}
+.pg{position:absolute;top:0;bottom:0;width:50%;background:radial-gradient(circle at 30% 20%,#fffaf0,#f3ecdc);color:#163c38;font-family:system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.pr{right:0;border-radius:0 14px 14px 0;padding:6% 5% 4%;display:flex;flex-direction:column}
+.cover{position:absolute;top:0;bottom:0;left:50%;width:50%;transform-origin:left center;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.5,0,.2,1)}
+#pass.open .cover{transform:rotateY(-180deg)}
+.cover .back{width:100%;left:0;right:0;top:0;bottom:0}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.front{background:linear-gradient(160deg,#127a6c,#0b4d45);border-radius:0 14px 14px 0;display:grid;place-items:center;text-align:center;color:#ffd98a;border-left:5px solid #ff6b5a;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.front b{display:block;font-size:clamp(11px,2.4vh,20px);letter-spacing:.06em;line-height:1.15}.front small{font-size:clamp(9px,1.3vh,12px);letter-spacing:.2em;font-weight:700}
+.back{transform:rotateY(180deg);border-radius:14px 0 0 14px;display:grid;place-items:center;text-align:center;color:#8d93a3}
+.back b{display:block;font-size:clamp(9px,1.5vh,14px);letter-spacing:.14em;margin-top:6px}.back small{font-size:clamp(7px,1vh,10px);letter-spacing:.18em;border-top:1px solid #c9ccd4;padding-top:4px;display:inline-block;margin-top:4px}
+.shield{width:34%;height:auto}
+.hdr{font-size:clamp(7px,1vh,10px);font-weight:800;letter-spacing:.08em;color:#ff6b5a;margin-bottom:5%}
+.idr{display:flex;gap:5%;flex:1;min-height:0}
+.ph{width:26%;align-self:flex-start;aspect-ratio:3/4;background:#111;border-radius:4px;overflow:hidden;flex:none}.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.fl{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fl i{font-style:normal;font-size:clamp(5px,.75vh,8px);font-weight:800;letter-spacing:.08em;color:#8d93a3}
+.fl span{font-size:clamp(7px,1.05vh,11px);font-weight:800;line-height:1.1;overflow-wrap:anywhere;margin-bottom:2px}.fl{gap:1px}
+.sig{font:italic 700 clamp(8px,1.2vh,12px) cursive;white-space:nowrap;overflow:hidden;border-bottom:1px solid #1a2340;width:45%;margin-top:auto}
+.sigl{font-size:clamp(5px,.8vh,8px);font-weight:800;letter-spacing:.1em;color:#8d93a3}
+#stamp{position:absolute;left:5%;top:8%;z-index:5;padding:2px 6px;border-radius:6px;border:3px solid #127a6c;color:#127a6c;display:grid;place-items:center;font-weight:900;font-size:clamp(8px,1.3vh,13px);text-align:center;transform:rotate(-14deg) scale(2.6);opacity:0}
+#pass.stamped #stamp{animation:stamp .35s cubic-bezier(.3,1.6,.5,1) forwards}
+#pass.stamped .book{animation:shake .25s .2s}
+@keyframes stamp{to{opacity:.9;transform:rotate(-14deg) scale(1)}}
+@keyframes shake{30%{transform:translate(-3px,2px)}60%{transform:translate(2px,-2px)}}
+#pass.jail .front{background:linear-gradient(160deg,#5a1a1a,#3a0f12);color:#f0b9a8}
+#pass.jail .hdr{color:#b00020}#pass.jail #stamp{border-color:#b00020;color:#b00020;}
+#ql{right:5%;top:21.5%;width:38%;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#1c1c22;border-radius:16px;padding:10px 12px;box-shadow:0 8px 24px rgba(20,30,40,.18);font-family:system-ui,sans-serif}
+#ql h3{margin:0 0 6px;font-size:13px;color:#8a8f98;font-weight:700}
+#ql ol{list-style:none;margin:0;padding:0}
+#ql li{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 0;animation:inq .4s}
+#ql li .n{flex:none;width:18px;color:#8a8f98;text-align:right}
+#ql li img{width:20px;height:20px;border-radius:50%;flex:none}
+#ql li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ql li .f{flex:none;margin-left:auto;font-size:10px;font-weight:800;color:#7a5600;background:#ffe08a;padding:1px 6px;border-radius:6px}
+#ql .more{font-size:12px;color:#8a8f98;margin-top:4px}
+@keyframes inq{from{opacity:0;transform:translateX(10px)}}
+#hint{left:5%;right:5%;bottom:2.5%;text-align:center;background:rgba(28,28,34,.72);color:#fff;font-size:14px;font-weight:600;padding:8px 12px;border-radius:12px;transition:opacity .4s}
+#hint b{color:#ffcf3f}
+#stagebadge,#ql{display:none!important}
+#qcount{left:4%!important;right:auto!important;top:1.5%;bottom:auto!important;background:linear-gradient(90deg,#127a6c,#0b4d45)!important;color:#fff;font:800 14px system-ui,sans-serif!important;padding:6px 12px!important;border-radius:20px!important;border:2px solid #ffd98a;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+#stagebadge{left:5%;bottom:3%;background:rgba(0,0,0,.5);padding:4px 10px;border-radius:10px;font-size:13px}
+#fast{left:50%;bottom:38%;transform:translate(-50%,-8px);background:rgba(28,28,34,.85);color:#ffcf3f;font-weight:700;font-size:15px;padding:8px 14px;border-radius:12px;opacity:0;transition:.35s;white-space:nowrap}#fast.on{opacity:1;transform:translate(-50%,0)}
+#qcount{right:5%;bottom:3%;background:rgba(0,0,0,.5);padding:4px 10px;border-radius:10px;font-size:13px}
+#panel{width:320px;max-width:100%;display:flex;flex-direction:column;gap:10px}
+#panel h1{font-size:22px;margin:0}
+#panel p{margin:0;opacity:.75;font-size:14px}
+input,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid #33505a;background:#16262d;color:var(--ink);padding:0 12px}
+button{background:var(--acc);color:#2a1d00;border:0;font-weight:700;cursor:pointer}
+button.alt{background:#16262d;color:var(--ink);border:1px solid #33505a}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{font-size:13px;opacity:.8}
+.row{display:flex;gap:8px}.row>*{flex:1}
+#log{font-size:13px;opacity:.8;max-height:200px;overflow:auto;background:#16262d;border-radius:10px;padding:8px}
+body.obs{padding:0;background:transparent}body.obs #panel{display:none}body.obs #stage{height:100vh;width:100vw;border-radius:0}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+</head><body>
+<script>if(new URLSearchParams(location.search).has('obs'))document.body.classList.add('obs')</script>
+<div id="stage">
+  <div id="chat" class="ov"><div class="fm"><div class="bar"><b><svg viewBox="0 0 60 60"><path d="M8 54V22h44v32M8 22 30 8l22 14" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M22 54V36a8 8 0 0 1 16 0v18" fill="none" stroke="currentColor" stroke-width="5"/></svg>QUEUE TOWN</b><em>ENTRY FORM<small class="fno"></small></em></div><div class="bd"><div class="pic"><img alt=""></div><div class="flds"><i>APPLICANT</i><div class="nm"></div><i>REASON FOR ENTRY</i><div class="rs"></div><i>REQUESTED ROLE</i><div class="rl pend"></div></div><div class="chip">PRIORITY</div><div class="apv">APPROVED<small></small></div></div></div></div>
+  <div id="bub" class="ov bub"></div>
+  <div id="pass" class="ov"><div class="book"><div class="pg pr"><div class="hdr">CITIZEN DATA</div><div class="idr"><div class="ph"><img alt=""></div><div class="fl"><i>NAME</i><span class="nm"></span><i class="lb">DREAM JOB</i><span class="ti"></span><i>CITIZEN NO.</i><span class="no"></span><i>ISSUED</i><span class="dt"></span></div></div><div class="sig"></div><div class="sigl">SIGNATURE</div></div><div class="cover"><div class="face front"><div><svg class="shield" viewBox="0 0 60 60"><path d="M8 54V22h44v32M8 22 30 8l22 14" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M22 54V36a8 8 0 0 1 16 0v18" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="30" cy="17" r="2.5" fill="currentColor"/></svg><b class="ct">CITIZEN<br>PASSPORT</b><small class="cs">QUEUE TOWN</small></div></div><div class="face pg back"><div><svg class="shield" viewBox="0 0 60 60"><path d="M8 54V22h44v32M8 22 30 8l22 14" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M22 54V36a8 8 0 0 1 16 0v18" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="30" cy="17" r="2.5" fill="currentColor"/></svg><b>QUEUE TOWN</b><small>ENTRY BOOKLET</small></div></div></div><div id="stamp">APPROVED</div></div></div>
+  <div id="stagebadge" class="ov">Menunggu komentar…</div>
+  <div id="fast" class="ov"></div>
+  <div id="ql" class="ov"><h3>Antrian (0)</h3><ol></ol><div class="more"></div></div>
+  <div id="hint" class="ov"></div>
+  <div id="qcount" class="ov">Antrian: 0</div>
+</div>
+<div id="panel">
+  <h1>Kontrol prototipe</h1>
+  <p>Komentar dummy masuk otomatis. Kamu juga bisa suntik komentar sendiri di bawah. Nanti bagian ini diganti TikTok-Live-Connector.</p>
+  <label for="nm">Nama</label><input id="nm" value="budi_gaming">
+  <label for="tx">Komentar</label><input id="tx" value="aku mau jadi CEO">
+  <label for="ph">Foto profil (opsional)</label><input id="ph" type="file" accept="image/*">
+  <label><input type="checkbox" id="fol" style="min-height:auto"> Sudah follow</label>
+  <button id="send">Kirim komentar</button>
+  <button id="brude" class="alt">Acak: komen kasar (tes penjara)</button>
+  <div class="row"><button id="bf" class="alt">Acak: follow</button><button id="bg" class="alt">Acak: gift</button></div>
+  <div class="row"><button id="auto" class="alt">Dummy otomatis: ON</button><button id="burst" class="alt">+5 komentar</button></div>
+  <div id="log"></div>
+</div>
+<script>window.THREE_LOCAL=location.protocol.startsWith("http")&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)</script>
+<script>document.write('<script src="'+(THREE_LOCAL?"/three.min.js":"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js")+'"><\/script>')</script>
+<script>
+{
+// ===== CONFIG: durasi tiap tahap (detik) =====
+const TOKEN='__TOKEN__'; // diisi server lokal
+const DUR={ask:3,answer:4,reply:5.5,walk:5};
+
+// ===== KEEPER BRAIN (langkah 3: ganti dengan panggilan LLM) =====
+const TEMPLATES={
+  id:["{x}? Mantap, kota ini butuh {x} kayak kamu!","Wah, calon {x}! Ini pass-mu, jangan lupa traktir.","{x} ya… boleh banget. Silakan lewat!","Cita-cita {x}, dicatat! Pass resmi untukmu."],
+  en:["A future {x}? Love it, here's your pass!","{x}, huh? The city needs you. Welcome in!","Big dreams! Future {x}, your pass is ready.","{x} it is! Stamped and approved, go on in."]};
+const guessLang=t=>/\b(i|i'm|im|want|wanna|be|become|to|the|my|dream)\b/i.test(t)&&!/\b(aku|saya|gw|gue|mau|jadi|pengen|ingin)\b/i.test(t)?'en':'id';
+function templateReply(c){const lang=guessLang(c.text);
+  const x=c.text.replace(/^(aku|saya|gw|gue)?\s*(mau|ingin|pengen)?\s*jadi\s*/i,'').replace(/^(i\s*)?(want|wanna|would like)?\s*(to\s*)?(become|be)\s*(an?\s*)?/i,'').trim()||c.text;
+  const T=TEMPLATES[lang];return {lang,text:T[Math.floor(Math.random()*T.length)].replace(/\{x\}/g,x),title:x.toUpperCase()}}
+const JAIL_T={id:["Waduh, komentarmu kelewatan. Masuk sel dulu ya, renungkan!","Eits, ga boleh gitu. Kamu ditahan sebentar di penjara kota!","Hmm, mencurigakan. Pak satpam, bawa ke sel!"],
+  en:["Whoa, not cool. Off to the city jail you go!","Nice try. You're spending some time behind bars!"]};
+function jailReply(c){const lang=c.bad?'id':guessLang(c.text);const T=JAIL_T[lang];return {verdict:'jail',lang,text:T[Math.floor(Math.random()*T.length)],title:'TOWN PRISONER'}}
+async function keeperReply(c){ // AI pengurus lewat server; kalau gagal pakai template
+  if(c.bad)return jailReply(c);
+  if(location.protocol.startsWith('http')&&location.hostname!==''){
+    try{const r=await fetch('/keeper?t='+TOKEN+'&name='+encodeURIComponent(c.name)+'&text='+encodeURIComponent(c.text));
+      if(r.ok){const j=await r.json();if(j.verdict==='jail'){c.text=CENSOR;return {...jailReply(c),lang:j.lang||'id',text:j.reply}}if(j.reply)return {verdict:'pass',lang:j.lang||'id',text:j.reply,title:String(j.title||'').toUpperCase()}}}catch(e){}}
+  return templateReply(c);
+}
+
+// ===== SCENE =====
+const stage=document.getElementById('stage');
+const R=new THREE.WebGLRenderer({antialias:true});R.shadowMap.enabled=true;R.setPixelRatio(Math.min(devicePixelRatio,2));stage.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x8fd3e0);S.fog=new THREE.Fog(0x8fd3e0,30,70);
+const cam=new THREE.PerspectiveCamera(50,9/16,.1,200);
+S.add(new THREE.HemisphereLight(0xffffff,0x8a7a5a,.7));
+const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(10,20,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25});S.add(sun);
+const M=c=>new THREE.MeshLambertMaterial({color:c});
+const box=(w,h,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;S.add(m);return m};
+const grassTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#55a83a';g.fillRect(0,0,w,h);
+ for(let i=0;i<2400;i++){g.fillStyle=['rgba(20,60,10,.28)','rgba(140,210,90,.30)','rgba(35,95,25,.35)'][i%3];
+ g.fillRect(Math.random()*w,Math.random()*h,2,3.2)}});grassTex.repeat.set(18,26);
+const groundM=new THREE.Mesh(new THREE.BoxGeometry(80,.2,80),new THREE.MeshStandardMaterial({map:grassTex,roughness:1}));
+groundM.position.y=-.1;groundM.receiveShadow=true;S.add(groundM);
+const roadTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#5d6679';g.fillRect(0,0,w,h);
+ for(let i=0;i<1500;i++){g.fillStyle=i%2?'rgba(0,0,0,.16)':'rgba(255,255,255,.10)';
+ g.fillRect(Math.random()*w,Math.random()*h,2,3.2)}});roadTex.repeat.set(2,30);
+const roadM=new THREE.Mesh(new THREE.BoxGeometry(4,.05,60),new THREE.MeshStandardMaterial({map:roadTex,roughness:.95}));
+roadM.position.set(0,.01,-5);roadM.receiveShadow=true;S.add(roadM);
+[[-7,5,-6],[7,7,-4],[-8,4,6],[8,6,8],[-6,9,-18],[6,5,-20],[-9,6,14],[9,4,-12]].forEach(([x,h,z],i)=>box(4,h,4,[0xf2a65a,0x7fb7be,0xd3e298,0xee6c4d,0xb8a1d9][i%5],x,h/2,z));
+// gerbang di z=0
+box(.6,4,.6,0xff6b5a,-2.2,2,0);box(.6,4,.6,0xff6b5a,2.2,2,0);box(5,.6,.8,0xff6b5a,0,4.2,0);
+// meja pengurus
+box(.9,1,.6,0x6b4f3a,-1,.5,2.4); // podium kecil
+// ===== PENJARA (tepi gerbang kiri) =====
+const JAIL={x:-4.6,z:.4};
+box(3,.15,2.4,0x6d6d73,JAIL.x,.07,JAIL.z);box(3.2,.2,2.6,0x45454c,JAIL.x,2.6,JAIL.z);
+{const barM=M(0x2b2b30),g=new THREE.CylinderGeometry(.05,.05,2.5,6);
+ for(let i=0;i<=10;i++){const x=JAIL.x-1.5+i*.3;[[x,JAIL.z+1.2],[x,JAIL.z-1.2]].forEach(([bx,bz])=>{const b=new THREE.Mesh(g,barM);b.position.set(bx,1.3,bz);S.add(b)})}
+ for(let i=0;i<=8;i++){const z=JAIL.z-1.2+i*.3;[JAIL.x-1.5,JAIL.x+1.5].forEach(bx=>{const b=new THREE.Mesh(g,barM);b.position.set(bx,1.3,z);S.add(b)})}
+ const cv=document.createElement('canvas');cv.width=256;cv.height=64;const x=cv.getContext('2d');x.fillStyle='#c0392b';x.fillRect(0,0,256,64);x.fillStyle='#fff';x.font='bold 40px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('JAIL',128,34);
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.45),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));sign.position.set(JAIL.x,3,JAIL.z+1.31);S.add(sign)}
+const jailed=[];
+function jailIn(m){m.position.set(JAIL.x-1+Math.random()*2,0,JAIL.z-.8+Math.random()*1.6);m.rotation.y=Math.random()*Math.PI*2;jailed.push(m);if(jailed.length>6)S.remove(jailed.shift())}
+
+// ===== KARAKTER BLOCKY (gaya Town Gate kita: rambut berjumbai, baju bertekstur, mata besar) =====
+const pickA=a=>a[Math.floor(Math.random()*a.length)], randA=(a,b)=>a+Math.random()*(b-a);
+const SKINS=['#f6cfa5','#eebd93','#d99e6a','#b97a4e','#8c5a36','#f9dcbc'];
+const HAIRC=[0x26221f,0x4a3220,0x8a5a2b,0xd9b36a,0xb03a2e,0xe550a5,0x3b6ea5,0x27ae60];
+const PANTS=[0x2c3e50,0x34495e,0x5d4037,0x37474f,0x4a4a68,0x6d4c41];
+const FABRICS=[
+ {j:'kotak',w1:'#4a8ad8',w2:'#1d4f9e',w3:'rgba(230,240,255,.65)'},
+ {j:'kotak',w1:'#c8423a',w2:'#7a1e1a',w3:'rgba(255,230,220,.55)'},
+ {j:'garis',w1:'#f2f0ea',w2:'#d33a30'},{j:'garis',w1:'#f2f0ea',w2:'#2f5fb0'},
+ {j:'batik',w1:'#6b3a1e',w2:'#e8cf9a',w3:'#2a160a'},
+ {j:'batik',w1:'#24406e',w2:'#e3d6b0',w3:'#101c33'},
+ {j:'koko',w1:'#f0ebde',w2:'#c9a64a'},{j:'rompi',w1:'#e8742a',w2:'#e9e6a6'},
+ {j:'polos',w1:'#27ae60'},{j:'polos',w1:'#8e44ad'},{j:'polos',w1:'#16a3a3'}];
+function canvasTex(w,h,draw){const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);
+ const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+function fabricTex(f){return canvasTex(256,256,(g,w,h)=>{g.fillStyle=f.w1;g.fillRect(0,0,w,h);
+ if(f.j==='kotak'){const p=64;g.globalAlpha=.5;g.fillStyle=f.w2;
+   for(let x=0;x<w;x+=p)g.fillRect(x,0,p*.4,h);for(let y=0;y<h;y+=p)g.fillRect(0,y,w,p*.4);
+   g.globalAlpha=1;g.fillStyle=f.w3;for(let x=p*.62;x<w;x+=p)g.fillRect(x,0,3,h);for(let y=p*.62;y<h;y+=p)g.fillRect(0,y,w,3)}
+ else if(f.j==='garis'){g.fillStyle=f.w2;for(let y=0;y<h;y+=32)g.fillRect(0,y,w,16)}
+ else if(f.j==='batik'){const p=64;g.lineWidth=3;
+   for(let y=0;y<h+1;y+=p)for(let x=0;x<w+1;x+=p){g.fillStyle=f.w2;g.strokeStyle=f.w3;
+     [[0,-1],[0,1],[-1,0],[1,0]].forEach(([dx,dy])=>{g.beginPath();
+       g.ellipse(x+p/2+dx*p*.21,y+p/2+dy*p*.21,p*(dx?.17:.09),p*(dy?.17:.09),0,0,7);g.fill();g.stroke()});
+     g.beginPath();g.arc(x+p/2,y+p/2,p*.05,0,7);g.fillStyle=f.w3;g.fill()}}
+ else if(f.j==='rompi'){g.fillStyle=f.w2;g.fillRect(0,h*.3,w,h*.08);g.fillRect(0,h*.62,w,h*.08)}
+ else if(f.j==='koko'){g.fillStyle='rgba(0,0,0,.05)';for(let x=0;x<w;x+=16)g.fillRect(x,0,1,h);
+   g.fillStyle=f.w2;g.fillRect(w/2-10,0,20,h*.6)}})}
+function drawFaceB(u){const g=u.faceCtx;g.clearRect(0,0,256,256);
+ g.strokeStyle='#141414';g.fillStyle='#141414';g.lineCap='round';g.lineJoin='round';
+ for(const x of [80,176]){
+   if(u.blink>0){g.lineWidth=9;g.beginPath();g.arc(x,104,19,Math.PI*.15,Math.PI*.85);g.stroke()}
+   else{g.beginPath();g.ellipse(x,112,15,27,0,0,Math.PI*2);g.fill()}}
+ g.lineWidth=13;
+ g.beginPath();g.moveTo(44,71);g.quadraticCurveTo(80,61,114,73);g.stroke();
+ g.beginPath();g.moveTo(212,71);g.quadraticCurveTo(176,61,142,73);g.stroke();
+ const cx=128,cy=176;g.lineWidth=8;
+ if(u.talking){g.fillStyle='#e11a22';g.beginPath();g.ellipse(cx,cy+4,20,26,0,0,Math.PI*2);g.fill();g.stroke()}
+ else{g.beginPath();g.moveTo(cx-26,cy-8);g.quadraticCurveTo(cx,cy+22,cx+26,cy-8);g.stroke()}
+ u.faceTex.needsUpdate=true}
+function person(color,h=1.6,style={}){
+  const skin=style.skin||pickA(SKINS),hairC=style.hair??pickA(HAIRC),pants=style.pants??pickA(PANTS);
+  const g=new THREE.Group();
+  const limb=(w,hh,d,mat,x,y)=>{const pv=new THREE.Group();pv.position.set(x,y,0);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),mat);m.position.y=-hh/2;m.castShadow=true;pv.add(m);g.add(pv);return pv};
+  const legL=limb(.44,.92,.48,M(pants),-.27,.96),legR=limb(.44,.92,.48,M(pants),.27,.96);
+  for(const leg of [legL,legR]){const shoe=new THREE.Mesh(new THREE.BoxGeometry(.46,.17,.64),M(pickA([0xffffff,0x222222,0xe94f64,0x2f6fd0])));
+    shoe.position.set(0,-.9,.08);shoe.castShadow=true;leg.add(shoe)}
+  const fabMat=new THREE.MeshStandardMaterial({map:fabricTex(style.fabric||pickA(FABRICS)),roughness:.9});
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(1.14,1.08,.6),fabMat);
+  torso.position.y=1.5;torso.castShadow=torso.receiveShadow=true;g.add(torso);
+  const armL=limb(.36,.98,.42,fabMat,-.74,1.96),armR=limb(.36,.98,.42,fabMat,.74,1.96);
+  for(const arm of [armL,armR]){const hand=new THREE.Mesh(new THREE.BoxGeometry(.34,.3,.4),M(new THREE.Color(skin).getHex()));
+    hand.position.y=-.98;hand.castShadow=true;arm.add(hand)}
+  const head=new THREE.Group();head.position.y=2.12;g.add(head);
+  const headMesh=new THREE.Mesh(new THREE.BoxGeometry(1.02,.96,.94),M(new THREE.Color(skin).getHex()));
+  headMesh.position.y=.42;headMesh.castShadow=true;head.add(headMesh);
+  const faceCv=document.createElement('canvas');faceCv.width=faceCv.height=256;
+  const faceTex=new THREE.CanvasTexture(faceCv);faceTex.encoding=THREE.sRGBEncoding;
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(.98,.92),
+    new THREE.MeshStandardMaterial({map:faceTex,transparent:true,roughness:.9}));
+  face.position.set(0,.42,.478);head.add(face);
+  const hairStyle=style.hairStyle||pickA(['acak','klimis','pendek','panjang','acak','hijab','peci','panjang']);
+  if(hairStyle!=='none'){
+    const hairMat=M(hairC);
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(1.1,.42,1.02),hairMat);
+    cap.position.y=.86;cap.castShadow=true;head.add(cap);
+    const clumps=hairStyle==='pendek'?14:18,longHair=hairStyle==='panjang'||hairStyle==='hijab';
+    for(let i=0;i<clumps;i++){const a=i/clumps*Math.PI*2,front=Math.cos(a)>.55;
+      const len=longHair&&!front?randA(.9,1.35):randA(.34,.62);
+      const cl=new THREE.Mesh(new THREE.ConeGeometry(.17,len,6),hairMat);
+      cl.position.set(Math.sin(a)*.5,.92-len/2+randA(-.05,.08),Math.cos(a)*.47);
+      cl.rotation.set(Math.cos(a)*.35+Math.PI,0,-Math.sin(a)*.35);cl.castShadow=true;head.add(cl)}
+    for(let i=0;i<5;i++){const fr=new THREE.Mesh(new THREE.ConeGeometry(.15,randA(.3,.48),6),hairMat);
+      fr.position.set(-.38+i*.19,.78,.5);fr.rotation.x=Math.PI+randA(-.15,.15);fr.castShadow=true;head.add(fr)}
+    if(hairStyle==='peci'){const peci=new THREE.Mesh(new THREE.CylinderGeometry(.56,.6,.42,18),M(0x1c1c22));
+      peci.position.y=1.12;peci.castShadow=true;head.add(peci)}
+    else if(hairStyle==='hijab'){
+      const drape=new THREE.Mesh(new THREE.BoxGeometry(1.18,1.15,.22),hairMat);
+      drape.position.set(0,.05,-.5);head.add(drape);
+      for(const sx of [-1,1]){const side=new THREE.Mesh(new THREE.BoxGeometry(.2,1.25,.95),hairMat);
+        side.position.set(sx*.57,.12,-.02);head.add(side)}}
+  }
+  if(style.cap){ // topi officer + kumis + dasi, gaya Town Gate
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(1.06,.36,1),M(0x1d2b53));cap.position.y=.94;head.add(cap);
+    const brim=new THREE.Mesh(new THREE.BoxGeometry(1,.09,.54),M(0x16223f));brim.position.set(0,.79,.68);head.add(brim);
+    const bd=new THREE.Mesh(new THREE.BoxGeometry(.27,.27,.06),M(0xffd94d));bd.position.set(0,.96,.52);head.add(bd);
+    const mu=new THREE.Mesh(new THREE.BoxGeometry(.54,.13,.06),M(0x26221f));mu.position.set(0,.2,.5);head.add(mu);
+    const tie=new THREE.Mesh(new THREE.BoxGeometry(.2,.85,.05),M(0xc0392b));tie.position.set(0,1.52,.32);g.add(tie);
+  }
+  const sc=h/3.05;g.scale.setScalar(sc);
+  g.userData={armL,armR,legL,legR,head,torso,phase:Math.random()*10,headY:3.05*sc,
+    blink:0,blinkT:randA(1.2,3.6),talking:false,faceCtx:faceCv.getContext('2d'),faceTex};
+  drawFaceB(g.userData);S.add(g);return g;
+}
+function animPerson(g,now,walking,dt){
+  const u=g.userData;if(!u.armL)return;
+  const sw=walking?Math.sin(now*9+u.phase)*.65:Math.sin(now*1.6+u.phase)*.06;
+  u.armL.rotation.x=sw;u.armR.rotation.x=-sw;u.legL.rotation.x=-sw;u.legR.rotation.x=sw;
+  u.head.rotation.z=Math.sin(now*.9+u.phase)*.045;
+  u.blinkT-=dt;
+  if(u.blinkT<=0){if(u.blink>0){u.blink=0;u.blinkT=randA(2.2,4.6)}else{u.blink=1;u.blinkT=.13}drawFaceB(u)}
+}
+
+const keeper=person(0x2b4c7e,1.8,{skin:'#eebd93',hairStyle:'none',cap:true,pants:0x1d2b53,fabric:{j:'garis',w1:'#2f5fb0',w2:'#1d3f7a'}});keeper.position.set(0,0,2);keeper.rotation.y=0; // menghadap antrian
+// antrian: z positif ke belakang (z=4,5.4,...)
+const QZ=i=>4+i*1.4,FRONT=new THREE.Vector3(0,0,QZ(0));
+
+// ===== QUEUE =====
+const queue=[];let current=null;const logEl=document.getElementById('log');
+function initials(n){const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='hsl('+[...n].reduce((a,ch)=>a+ch.charCodeAt(0),0)%360+',60%,45%)';x.fillRect(0,0,96,96);x.fillStyle='#fff';x.font='bold 44px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(n.slice(0,2).toUpperCase(),48,52);return c.toDataURL()}
+// ===== PRIORITAS (fast track) =====
+// Urutan: follower selalu di depan non-follower (FIFO di dalam tiap kelompok).
+// Gift: lompat maju sesuai nilai koin, tapi TIDAK bisa melewati follower kalau dia bukan follower.
+// Follow baru saat live: langsung pindah ke barisan follower.
+const MAXQ=10;
+const giftJump=coins=>Math.min(5,1+Math.floor(Math.log2(Math.max(1,coins))/2)); // 1 koin=1, 5=2, 30=3, 100+=4, 1000+=5
+const followerEnd=()=>{let i=0;while(i<queue.length&&queue[i].follower)i++;return i};
+function markVip(c){c.follower=true;if(!c.ring){c.ring=new THREE.Mesh(new THREE.TorusGeometry(.45,.06,8,24),new THREE.MeshBasicMaterial({color:0xffcf3f}));c.ring.rotation.x=Math.PI/2;c.ring.position.y=.05;c.mesh.add(c.ring)}}
+function toast(t){const d=document.createElement('div');d.textContent=t;logEl.prepend(d);fastEl.textContent=t;fastEl.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>fastEl.classList.remove('on'),2200)}
+const CENSOR='(comment censored)';
+const BADW=/(https?:\/\/|www\.|\.com\b|anj(i|g)ng|bangsat|kontol|memek|ngentot|goblok|tolol|bajingan|fuck|shit|bitch|nigg)/i;
+function addComment({name,text,avatar,follower}){
+  // <- titik masuk TikTok-Live-Connector (langkah 2)
+  name=String(name).slice(0,24);text=String(text).slice(0,80);
+  const bad=BADW.test(name)||BADW.test(text); // kasar/link: tetap antri, tapi disensor & masuk penjara
+  if(BADW.test(name))name='warga_misterius'+Math.floor(Math.random()*99);
+  if(bad)text=CENSOR;
+  if(queue.some(q=>q.name===name)||current?.name===name)return; // 1 orang 1 slot
+  if(queue.length>=MAXQ){ // antrian penuh
+    const li=follower?queue.map(q=>q.follower).lastIndexOf(false):-1;
+    if(li<0){toast('Queue is full, try again later @'+name);return}
+    const [out]=queue.splice(li,1);S.remove(out.mesh);toast('@'+out.name+' was bumped by a follower');
+  }
+  const c={name,text,bad,avatar:avatar||initials(name),mesh:person(new THREE.Color().setHSL(Math.random(),.6,.55).getHex())};
+  c.mesh.position.set((Math.random()-.5)*.4,0,QZ(queue.length)+12);
+  if(follower){markVip(c);queue.splice(followerEnd(),0,c)}else queue.push(c);
+  toast('@'+name+' joined the queue at #'+(queue.indexOf(c)+1));
+  const d=document.createElement('div');d.textContent=(follower?'[F] ':'')+name+': '+text;logEl.prepend(d);
+}
+function onFollow(name){const i=queue.findIndex(q=>q.name===name);if(i<0||queue[i].follower)return;const [c]=queue.splice(i,1);const to=followerEnd();markVip(c);queue.splice(to,0,c);toast('@'+name+' followed! Moved up '+(i-to)+' spots')}
+function onGift(name,coins){const i=queue.findIndex(q=>q.name===name);if(i<0)return;const [c]=queue.splice(i,1);c.gift=true;let to=Math.max(0,i-giftJump(coins));if(!c.follower)to=Math.max(to,followerEnd());queue.splice(to,0,c);toast('@'+name+' sent a '+coins+'-coin gift, moved up '+(i-to)+' spots')}
+window.LiveQueue={addComment,onFollow,onGift,keeperReply,DUR};
+
+// ===== STATE MACHINE + KAMERA =====
+const fastEl=document.getElementById('fast'),chat=document.getElementById('chat'),bub=document.getElementById('bub'),pass=document.getElementById('pass'),badge=document.getElementById('stagebadge'),qc=document.getElementById('qcount');
+const leaving=[];let chatNo=0,ticketNo=0,state='idle',t=0,reply=null,bubTarget=null;
+const camPos=new THREE.Vector3(0,9,22),camLook=new THREE.Vector3(0,1,2),wantPos=camPos.clone(),wantLook=camLook.clone();
+// Kamera 'berdiri' di kiri: nyorot pengurus, nengok ke antrian (geser dikit + lensa lebih lebar), lalu nengok balik.
+const BASE=new THREE.Vector3(-3.4,2.4,7.5),KLOOK=new THREE.Vector3(0,1.65,2);
+const QPOS=new THREE.Vector3(-.5,2.4,1.2),QLOOK=new THREE.Vector3(0,1,8);
+const FOV={answer:70,ask:42,reply:42};
+const shot={
+  idle:()=>[new THREE.Vector3(6,9,18),new THREE.Vector3(0,1,4)],
+  ask:()=>[BASE,KLOOK],
+  answer:()=>[QPOS,QLOOK], // lurus dari atas bahu pengurus ke seluruh antrian
+  reply:()=>[BASE,KLOOK],
+  walk:()=>[current.mesh.position.clone().add(new THREE.Vector3(1.5,2.4,3.5)),current.mesh.position.clone().setY(1.4)]
+};
+// ===== SUARA (Edge TTS lewat server lokal /tts) =====
+let speaking=false,soundOn=true,curAudio=null;
+// Prefetch: suara & balasan AI disiapkan duluan selagi orang masih mengantri
+const ttsMem=new Map();
+function ttsBlob(text,who,lang){if(!location.protocol.startsWith('http'))return Promise.resolve(null);const k=who+'|'+(lang||'id')+'|'+text;
+  if(!ttsMem.has(k)){ttsMem.set(k,fetch('/tts?t='+TOKEN+'&who='+who+'&lang='+(lang||'id')+'&text='+encodeURIComponent(text)).then(r=>r.ok?r.blob():null).catch(()=>null));if(ttsMem.size>40)ttsMem.delete(ttsMem.keys().next().value)}
+  return ttsMem.get(k)}
+function prefetch(c){if(c.replyP)return;c.replyP=keeperReply(c);
+  if(c.text!==CENSOR&&!c.bad)ttsBlob(c.text,'viewer',guessLang(c.text));
+  c.replyP.then(r=>{if(r)ttsBlob(r.text,'keeper',r.lang)})}
+async function speak(text,who,lang){
+  if(!soundOn||location.protocol==='file:')return;
+  speaking=true;
+  try{const blob=await ttsBlob(text,who,lang);if(!blob)throw 0;
+    const url=URL.createObjectURL(blob);curAudio=new Audio(url);
+    await new Promise(res=>{curAudio.onended=curAudio.onerror=res;curAudio.play().catch(res)});URL.revokeObjectURL(url)}
+  catch(e){}speaking=false}
+function say(mesh,txt,isK,c,lang){if(mesh.userData){mesh.userData.talking=true;drawFaceB(mesh.userData);setTimeout(()=>{mesh.userData.talking=false;drawFaceB(mesh.userData)},Math.min(6000,1200+txt.length*70))}speak(txt,isK?'keeper':'viewer',lang);bub.textContent='';if(c){const w=document.createElement('div');w.className='who';const im=document.createElement('img');im.src=c.avatar;const n=document.createElement('span');n.textContent='@'+c.name;w.append(im,n);bub.append(w)}bub.append(txt);bub.className='ov bub on'+(isK?' k':'');bubTarget=mesh}
+function go(s){state=s;t=0;
+  const lbl={idle:'Menunggu komentar…',ask:'Pengurus bertanya',answer:'Giliran penonton',reply:'Pengurus memberi pass',walk:'Lewat gerbang'};badge.textContent=lbl[s];
+  if(s==='idle'){bub.className='ov bub';chat.classList.remove('on')}
+  if(s==='ask'){current=queue.shift();reply=null;prefetch(current);{const me=current;me.replyP.then(r=>{if(current===me&&r)reply=r})}say(keeper,'Kamu mau jadi apa?',1)}
+  if(s==='answer'){const q=chat.querySelector.bind(chat);q('.pic img').src=current.avatar;q('.nm').textContent=current.name;q('.fno').textContent='No. '+String(++chatNo).padStart(5,'0');
+    q('.rs').textContent=current.text===CENSOR?CENSOR:'\u201C'+current.text+'\u201D';const rl=q('.rl');rl.textContent='Pending review...';rl.classList.add('pend');
+    chat.classList.remove('ok','jail');chat.classList.toggle('fol',!!(current.follower||current.gift));chat.classList.add('on');
+    if(current.text===CENSOR){bub.textContent=CENSOR;bub.className='ov bub on';bubTarget=current.mesh}else say(current.mesh,current.text,0,current,reply?.lang||guessLang(current.text))}
+  if(s==='reply'){const r=reply||templateReply(current);current.jail=r.verdict==='jail';
+    {const rl=chat.querySelector('.rl');rl.classList.remove('pend');rl.textContent=r.title;chat.classList.toggle('jail',current.jail);chat.querySelector('.apv').firstChild.textContent=current.jail?'DETAINED':'APPROVED';chat.querySelector('.apv small').textContent=(current.jail?'PRISONER #':'CITIZEN #')+(ticketNo+1);setTimeout(()=>chat.classList.add('ok'),350)}
+    const cur=current;setTimeout(()=>{if(current===cur)say(keeper,r.text,1,null,r.lang)},1300);
+    pass.classList.toggle('jail',current.jail);pass.classList.remove('open','stamped');
+    pass.querySelector('.ct').innerHTML=current.jail?'PRISONER<br>RECORD':'CITIZEN<br>PASSPORT';pass.querySelector('.cs').textContent=current.jail?'TOWN JAIL':'QUEUE TOWN';
+    pass.querySelector('.hdr').textContent=current.jail?'PRISONER DATA':'CITIZEN DATA';
+    pass.querySelector('.lb').textContent=current.jail?'STATUS':'DREAM JOB';document.getElementById('stamp').textContent=current.jail?'DETAINED':'APPROVED';
+    pass.querySelector('.ph img').src=current.avatar;pass.querySelector('.nm').textContent=current.name.toUpperCase();pass.querySelector('.ti').textContent=r.title;
+    pass.querySelector('.no').textContent='#'+String(++ticketNo).padStart(6,'0');pass.querySelector('.dt').textContent=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    pass.querySelector('.sig').textContent=current.name.slice(0,10);
+    setTimeout(()=>pass.classList.add('on'),1700);setTimeout(()=>pass.classList.add('open'),2600);setTimeout(()=>pass.classList.add('stamped'),3800)}
+  if(s==='walk'){pass.classList.remove('on','open','stamped');bub.className='ov bub';chat.classList.remove('on')}
+}
+const v=new THREE.Vector3();
+const qlEl=document.getElementById('ql'),hintEl=document.getElementById('hint');let qSig='';
+function renderQ(){const sig=queue.map(q=>q.name+q.follower).join('|');if(sig===qSig)return;qSig=sig;
+  qlEl.querySelector('h3').textContent='Queue ('+queue.length+')';
+  const ol=qlEl.querySelector('ol');ol.textContent='';
+  queue.slice(0,5).forEach((q,i)=>{const li=document.createElement('li');const n=document.createElement('span');n.className='n';n.textContent=i+1;const im=document.createElement('img');im.src=q.avatar;const nm=document.createElement('span');nm.className='nm';nm.textContent=q.name;li.append(n,im,nm);if(q.follower){const f=document.createElement('span');f.className='f';f.textContent='FOLLOW';li.append(f)}ol.append(li)});
+  qlEl.querySelector('.more').textContent=queue.length>5?'+'+(queue.length-5)+' more':'';qlEl.style.opacity=queue.length?1:0}
+const HINTS=['Comment your <b>dream or wish</b> / <b>cita-cita & keinginanmu</b> to join','<b>Follow</b> = skip ahead in line','Send a <b>gift</b> = move up the queue','One account, one ticket. No spamming!'];let hi=0;
+function nextHint(){hintEl.style.opacity=0;setTimeout(()=>{hintEl.innerHTML=HINTS[hi++%HINTS.length];hintEl.style.opacity=1},400)}nextHint();setInterval(nextHint,5000);let typing;
+function typeText(el,txt){clearInterval(typing);let i=0;el.textContent='';typing=setInterval(()=>{el.textContent=txt.slice(0,++i);if(i>=txt.length){clearInterval(typing);setTimeout(()=>chat.classList.add('done'),800)}},45)}
+function burst(){const r=chat.getBoundingClientRect(),sr=stage.getBoundingClientRect();for(let k=0;k<24;k++){const d=document.createElement('div');d.className='spark';d.style.background=['#ff3d7f','#ffcf3f','#3fe0c5','#7b5cff'][k%4];d.style.left=(r.left-sr.left+40)+'px';d.style.top=(r.top-sr.top+r.height/2)+'px';const a=Math.random()*Math.PI*2,m=60+Math.random()*140;d.style.setProperty('--dx',Math.cos(a)*m+'px');d.style.setProperty('--dy',Math.sin(a)*m+'px');stage.append(d);setTimeout(()=>d.remove(),950)}}
+const ORBIT={}; // (orbit dimatikan: kamera diam di kiri, cuma nengok)
+let orb=null;
+function tick(dt){
+  for(let i=0;i<Math.min(3,queue.length);i++)prefetch(queue[i]); // siapkan 3 orang terdepan
+  if(state==='ask'&&!reply&&t>=7.9&&current)reply=current.bad?jailReply(current):templateReply(current);
+  t+=dt;
+  for(let i=leaving.length-1;i>=0;i--){const m=leaving[i];m.rotation.y=Math.PI;m.position.z-=dt*3.2;if(m.position.z<-25){S.remove(m);leaving.splice(i,1)}}
+  // antrian maju
+  queue.forEach((c,i)=>{const tz=QZ(i+(current&&state!=='walk'?1:0));c.mesh.position.z+=(tz-c.mesh.position.z)*Math.min(1,dt*2);c.mesh.rotation.y=Math.PI});
+  if(current&&state!=='walk'){current.mesh.position.lerp(FRONT,Math.min(1,dt*2));current.mesh.rotation.y=Math.PI}
+  if(state==='walk'&&current.jail){const m=current.mesh;if(m.position.x>JAIL.x+.1){m.rotation.y=-Math.PI/2;m.position.x-=dt*2.8}else if(m.position.z>JAIL.z+.2){m.rotation.y=Math.PI;m.position.z-=dt*2.8}else{m.rotation.y=0;current.arrived=true}m.position.y=current.arrived?0:Math.abs(Math.sin(t*8))*.08}
+  else if(state==='walk'){const m=current.mesh;if(m.position.x<1.3){m.rotation.y=Math.PI/2;m.position.x+=dt*2.5}else{m.rotation.y=Math.PI;m.position.z-=dt*3.2}current.mesh.position.y=Math.abs(Math.sin(t*8))*.08}
+  if(state==='idle'&&queue.length)go('ask');
+  else if(state==='ask'&&!reply&&t<8){}
+  else if(state!=='idle'&&((t>DUR[state]&&!(speaking&&state!=='walk'))||(state==='walk'&&!current.jail&&current.mesh.position.z<-1.2)||(state==='walk'&&current.arrived&&t>1.2))){
+    if(state==='walk'){if(current.jail)jailIn(current.mesh);else leaving.push(current.mesh);current=null;go(queue.length?'ask':'idle')}
+    else go({ask:'answer',answer:'reply',reply:'walk'}[state]);
+  }
+  {const nowS=performance.now()/1000;
+   animPerson(keeper,nowS,false,dt);
+   queue.forEach(c=>animPerson(c.mesh,nowS,Math.abs(c.mesh.position.z-QZ(queue.indexOf(c)))>.15,dt));
+   if(current)animPerson(current.mesh,nowS,state==='walk',dt);
+   leaving.forEach(m=>animPerson(m,nowS,true,dt));
+   jailed.forEach(m=>animPerson(m,nowS,false,dt));}
+  const ob=ORBIT[state],k=Math.min(1,dt*(state==='walk'?4:2.2));
+  if(ob){ // orbit mulus mengelilingi pengurus
+    if(!orb){orb={a:Math.atan2(camPos.x-keeper.position.x,camPos.z-keeper.position.z),r:Math.hypot(camPos.x-keeper.position.x,camPos.z-keeper.position.z),h:camPos.y}}
+    orb.a+=(ob.a-orb.a)*k;orb.r+=(ob.r-orb.r)*k;orb.h+=(ob.h-orb.h)*k;
+    camPos.set(keeper.position.x+Math.sin(orb.a)*orb.r,orb.h,keeper.position.z+Math.cos(orb.a)*orb.r);
+    camLook.lerp(ob.look,k);
+  }else{orb=null;const [p,l]=shot[state]();wantPos.copy(p);wantLook.copy(l);camPos.lerp(wantPos,k);camLook.lerp(wantLook,k)}
+  cam.position.copy(camPos);cam.lookAt(camLook);
+  const f=FOV[state]||50;if(Math.abs(cam.fov-f)>.05){cam.fov+=(f-cam.fov)*k;cam.updateProjectionMatrix()}
+  qc.textContent='In queue: '+queue.length;renderQ();
+}
+function placeBubble(){if(!bubTarget)return;v.copy(bubTarget.position);v.y+=bubTarget.userData.headY;v.project(cam);
+  bub.style.left=((v.x+1)/2*100)+'%';bub.style.top=((1-v.y)/2*100)+'%'}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+let last=performance.now();
+R.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;tick(dt);R.render(S,cam);placeBubble()});
+
+// ===== DUMMY & UI =====
+const NAMES=['sinta.ayu','rizky_07','dimasgg','nadia_kpop','bangjoe','putri.mlbb','arif_ngoding','mbak_lia'];
+const WANTS=['i want to be an astronaut','aku mau jadi CEO','mau jadi astronot','jadi dokter hewan','pengen jadi pro player','mau jadi presiden','jadi chef terkenal','mau jadi youtuber','jadi pilot'];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const dummy=()=>addComment({name:rnd(NAMES)+Math.floor(Math.random()*99),text:rnd(WANTS),follower:Math.random()<.25});
+const pickNon=()=>rnd(queue.filter(q=>!q.follower)||[]);
+document.getElementById('brude').onclick=()=>addComment({name:rnd(NAMES)+Math.floor(Math.random()*99),text:rnd(['mau jadi bangsat','dasar goblok','cek www.judi.com'])});
+document.getElementById('bf').onclick=()=>{const c=pickNon();if(c)onFollow(c.name)};
+document.getElementById('bg').onclick=()=>{if(!queue.length)return;onGift(queue[queue.length-1].name,rnd([1,5,30,100,1000]))};
+let auto=!document.body.classList.contains('obs');setInterval(()=>{if(auto&&queue.length<6)dummy()},7000);if(auto){dummy();dummy()}
+document.getElementById('auto').onclick=e=>{auto=!auto;e.target.textContent='Dummy otomatis: '+(auto?'ON':'OFF')};
+document.getElementById('burst').onclick=()=>{for(let i=0;i<5;i++)dummy()};
+let photo=null;document.getElementById('ph').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>photo=r.result;r.readAsDataURL(f)};
+document.getElementById('send').onclick=()=>{const n=document.getElementById('nm').value.trim(),x=document.getElementById('tx').value.trim();if(!n||!x)return;addComment({name:n,text:x,avatar:photo,follower:document.getElementById('fol').checked});photo=null;document.getElementById('ph').value=''};
+// ===== SAMBUNGAN KE SERVER LOKAL (komen TikTok asli) =====
+if(location.protocol.startsWith('http')&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&TOKEN.length>20){
+  const es=new EventSource('/events?t='+TOKEN);
+  es.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
+    if(m.type==='comment')addComment({name:m.name,text:m.text,avatar:m.avatar||undefined,follower:m.follower});
+    else if(m.type==='follow')onFollow(String(m.name));
+    else if(m.type==='gift')onGift(String(m.name),Math.max(1,Number(m.coins)||1));
+    else if(m.type==='status'){const d=document.createElement('div');d.textContent='[TikTok] '+m.status;logEl.prepend(d);
+      if(m.status==='live'){auto=false;const b=document.getElementById('auto');if(b)b.textContent='Dummy otomatis: OFF'}}};
+}
+}
+</script>
+</body></html>

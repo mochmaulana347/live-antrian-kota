@@ -706,8 +706,7 @@ function defaultLayout() {
   add('gate', 0, 0);
   add('jail', -4.6, .4);
   add('podium', -1, 2.4);
-  [[-5, -12, 1], [5.2, -18, 1.15], [-5.2, 14, 1.1], [5.2, 15, 1], [-5.4, 23, 1.2],
-   [5.4, -26, 1.1], [-5.2, -23, 1], [5, -8, .9]]
+  [[-5.4, 23, 1.2], [5.4, -26, 1.1], [-5.2, -23, 1]] // pohon hanya di ujung kota
     .forEach(([x, z, s]) => add('tree', x, z, {}, { scale: s }));
   [-16, -8, 10, 19].forEach(z => { add('lamp', -3.3, z, { face: 1 }); add('lamp', 3.3, z + 4, { face: -1 }); });
   add('bench', -3.7, 6.5, {}, { rotY: Math.PI / 2 });

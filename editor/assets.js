@@ -196,9 +196,6 @@ function buildGate() {
   const gt = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .62),
     new THREE.MeshBasicMaterial({ map: signTex('QUEUE TOWN', '#0b4d45', '#ffd98a') }));
   gt.position.set(0, 4.55, .52); g.add(gt);
-  const roofG = new THREE.Mesh(new THREE.ConeGeometry(1.5, 1.1, 4), SM(0x2f6f79));
-  roofG.position.y = 5.5; roofG.rotation.y = Math.PI / 4; roofG.scale.set(2.1, 1, .75);
-  roofG.castShadow = true; g.add(roofG);
   [-2.35, 2.35].forEach(px => {
     const lan = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), lampGlow);
     lan.position.set(px, 4.15, .55); g.add(lan);

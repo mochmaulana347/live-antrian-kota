@@ -6,6 +6,8 @@ Sekali aja:
 
 Tiap mau live:
 1. Klik 2x "jalankan.bat". Biarkan jendela hitamnya tetap terbuka.
+   Panel (/panel) dan layar live (/) langsung terbuka otomatis di browser.
+   (Kalau tidak mau otomatis: set BUKA_BROWSER=0 sebelum menjalankan.)
 2. Tes di browser: http://localhost:3000
    (klik halaman sekali biar browser ngizinin suara)
 3. Di OBS / TikTok LIVE Studio: tambah "Browser Source"
@@ -14,8 +16,12 @@ Tiap mau live:
    Kalau localhost tidak kebuka, pakai http://127.0.0.1:3000/?obs
    Centang "Control audio via OBS" kalau mau suara masuk ke live.
 
-Panel pengaturan AI:
-- Buka http://localhost:3000/panel
+Panel pengaturan:
+- Buka http://localhost:3000/panel (terbuka otomatis saat server jalan)
+- Username TikTok: isi username akun yang mau live (tanpa @), lalu Simpan.
+  Server langsung menyambung ulang ke username baru tanpa restart.
+  Status koneksi tampil di panel (menyambung / terhubung live / belum live)
+  dan ter-update otomatis. Kosongkan username = mode tes tanpa TikTok.
 - Provider: DeepSeek (bawaan) atau Custom endpoint (OpenAI-compatible).
 - Isi Base URL, API Key, dan Model, lalu klik "Tes Koneksi LLM" buat cek,
   kemudian "Simpan". Pengaturan tersimpan di config.json di folder ini.
@@ -36,6 +42,12 @@ Karakter:
 - Model blocky gaya Town Gate: rambut berjumbai, baju bertekstur kain
   (kotak-kotak/garis/batik/koko/rompi), mata besar alis tebal, kedip,
   mulut bergerak saat bicara. Pengurus pakai topi officer + dasi.
+
+Mematikan server:
+- Tutup jendela CMD (atau Ctrl+C di jendela itu) = server berhenti total.
+  Tidak ada proses yang jalan diam-diam di latar; port 3000 bebas lagi.
+  Browser Source di OBS akan berhenti menerima gambar sampai server
+  dijalankan lagi.
 
 Keamanan (sudah aktif otomatis):
 - AI tidak punya akses/alat apa pun ke laptop: cuma terima teks, balas teks.

@@ -3,6 +3,7 @@
 import http from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
+import { exec } from 'node:child_process';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { TikTokLiveConnection, WebcastEvent, ControlEvent } from 'tiktok-live-connector';
 
@@ -35,10 +36,11 @@ let cfg = {
   baseUrl: 'https://api.deepseek.com',
   apiKey: process.env.DEEPSEEK_API_KEY || '',
   model: process.env.DEEPSEEK_MODEL || 'deepseek-flash',
+  tiktokUsername: (process.env.TIKTOK_USERNAME || '').replace(/^@/, '').trim(),
 };
 try { cfg = { ...cfg, ...JSON.parse(await readFile(CFG_FILE, 'utf8')) }; } catch {}
 const maskKey = k => k ? '••••••••' + String(k).slice(-4) : '';
-const publicCfg = () => ({ provider: cfg.provider, baseUrl: cfg.baseUrl, model: cfg.model, apiKey: maskKey(cfg.apiKey), hasKey: !!cfg.apiKey });
+const publicCfg = () => ({ provider: cfg.provider, baseUrl: cfg.baseUrl, model: cfg.model, apiKey: maskKey(cfg.apiKey), hasKey: !!cfg.apiKey, tiktokUsername: cfg.tiktokUsername || '' });
 async function saveCfg(next) {
   cfg = { ...cfg, ...next };
   await writeFile(CFG_FILE, JSON.stringify(cfg, null, 2));
@@ -112,27 +114,43 @@ async function tts(text, voice) {
 }
 
 // ===== TIKTOK LIVE =====
-// Username di .env: TIKTOK_USERNAME=pixellasa2  (kosongkan untuk mode tes tanpa TikTok)
-const TT_USER = (process.env.TIKTOK_USERNAME || '').replace(/^@/, '');
+// Username dari panel /panel (config.json), nilai awal .env TIKTOK_USERNAME.
+// Kosong = mode tes tanpa TikTok. Ganti username di panel -> sambung ulang
+// otomatis tanpa restart server.
 const clients = new Set();
-let ttStatus = TT_USER ? 'connecting' : 'off';
+let ttStatus = cfg.tiktokUsername ? 'connecting' : 'off';
+let ttConn = null, ttGen = 0, ttTimer = null;
 function send(ev) { const line = `data: ${JSON.stringify(ev)}\n\n`; for (const c of clients) c.write(line); }
+function setTtStatus(st) { ttStatus = st; send({ type: 'status', status: st, user: cfg.tiktokUsername || '' }); }
 const who = u => ({ name: String(u?.uniqueId || 'viewer').slice(0, 24), avatar: (u?.profilePicture?.urls || []).find(x => /^https:\/\//.test(x)) || '', follower: (u?.followInfo?.followStatus || 0) >= 1 });
-function connectTikTok() {
-  if (!TT_USER) return;
-  let conn; try { conn = new TikTokLiveConnection(TT_USER, {}); } catch (e) { console.log('[TikTok] gagal:', e?.message); setTimeout(connectTikTok, 30000); return; }
-  conn.on(WebcastEvent.CHAT, m => { const u = who(m.user); send({ type: 'comment', ...u, text: String(m.comment || '').slice(0, 120) }); });
-  conn.on(WebcastEvent.FOLLOW, m => send({ type: 'follow', name: who(m.user).name }));
+function connectTikTok(gen) {
+  const user = cfg.tiktokUsername;
+  if (!user || gen !== ttGen) return;
+  let conn; try { conn = new TikTokLiveConnection(user, {}); } catch (e) { console.log('[TikTok] gagal:', e?.message); ttTimer = setTimeout(() => connectTikTok(gen), 30000); return; }
+  ttConn = conn;
+  const alive = () => gen === ttGen && ttConn === conn;
+  conn.on(WebcastEvent.CHAT, m => { if (!alive()) return; const u = who(m.user); send({ type: 'comment', ...u, text: String(m.comment || '').slice(0, 120) }); });
+  conn.on(WebcastEvent.FOLLOW, m => { if (alive()) send({ type: 'follow', name: who(m.user).name }); });
   conn.on(WebcastEvent.GIFT, m => {
+    if (!alive()) return;
     if (m.giftDetails?.giftType === 1 && !m.repeatEnd) return; // tunggu combo selesai
     send({ type: 'gift', name: who(m.user).name, coins: (m.giftDetails?.diamondCount || 1) * (m.repeatCount || 1) });
   });
-  conn.on(ControlEvent.DISCONNECTED, () => { ttStatus = 'reconnecting'; send({ type: 'status', status: ttStatus }); console.log('[TikTok] terputus, coba lagi 10 detik...'); setTimeout(connectTikTok, 10000); });
-  conn.on(WebcastEvent.STREAM_END, () => { ttStatus = 'ended'; send({ type: 'status', status: ttStatus }); console.log('[TikTok] live selesai'); });
-  conn.connect().then(st => { ttStatus = 'live'; send({ type: 'status', status: ttStatus }); console.log(`[TikTok] terhubung ke @${TT_USER} (room ${st?.roomId || '?'})`); })
-    .catch(e => { ttStatus = 'offline'; send({ type: 'status', status: ttStatus }); console.log(`[TikTok] belum bisa konek (${e?.constructor?.name || e}). Pastikan sudah mulai live. Coba lagi 30 detik...`); setTimeout(connectTikTok, 30000); });
+  conn.on(ControlEvent.DISCONNECTED, () => { if (!alive()) return; setTtStatus('reconnecting'); console.log('[TikTok] terputus, coba lagi 10 detik...'); ttTimer = setTimeout(() => connectTikTok(gen), 10000); });
+  conn.on(WebcastEvent.STREAM_END, () => { if (!alive()) return; setTtStatus('ended'); console.log('[TikTok] live selesai'); });
+  conn.connect().then(st => { if (!alive()) return; setTtStatus('live'); console.log(`[TikTok] terhubung ke @${user} (room ${st?.roomId || '?'})`); })
+    .catch(e => { if (!alive()) return; setTtStatus('offline'); console.log(`[TikTok] belum bisa konek ke @${user} (${e?.constructor?.name || e}). Pastikan sudah mulai live. Coba lagi 30 detik...`); ttTimer = setTimeout(() => connectTikTok(gen), 30000); });
 }
-connectTikTok();
+function restartTikTok() {
+  ttGen++; clearTimeout(ttTimer);
+  const old = ttConn; ttConn = null;
+  if (old) old.disconnect().catch(() => {});
+  if (!cfg.tiktokUsername) { setTtStatus('off'); console.log('[TikTok] username kosong, mode tes tanpa TikTok'); return; }
+  setTtStatus('connecting');
+  console.log(`[TikTok] menyambung ke @${cfg.tiktokUsername}...`);
+  connectTikTok(ttGen);
+}
+restartTikTok();
 
 
 function readBody(req) {
@@ -156,28 +174,34 @@ button.alt{background:#0f1a1f;color:#f4f1ea;border:1px solid #33505a}
 #st{margin-top:14px;font-size:14px;min-height:22px}.ok{color:#7ee2a0}.err{color:#ff9a8a}
 a{color:#ffcf3f}
 </style></head><body><div class="card">
-<h1>Panel Pengaturan AI</h1>
+<h1>Panel Pengaturan</h1>
 <p>Pengurus antrian memakai LLM di bawah ini. Layar live ada di <a href="/">halaman utama</a> (OBS: <a href="/?obs">/?obs</a>).</p>
 <label>Provider</label>
 <select id="provider"><option value="deepseek">DeepSeek (bawaan)</option><option value="custom">Custom endpoint (OpenAI-compatible)</option></select>
 <label>Base URL</label><input id="baseUrl" placeholder="https://api.deepseek.com">
 <label>API Key</label><input id="apiKey" type="password" placeholder="sk-..." autocomplete="off">
 <label>Model</label><input id="model" placeholder="deepseek-flash">
+<label>Username TikTok (kosong = mode tes tanpa TikTok)</label><input id="tiktokUsername" placeholder="usernamekamu" autocomplete="off">
+<div id="ttst" style="margin-top:8px;font-size:14px;opacity:.9"></div>
 <div class="row"><button id="test" class="alt" type="button">Tes Koneksi LLM</button><button id="save" type="button">Simpan</button></div>
 <div id="st"></div>
 </div><script>
 const T='__TOKEN__';const $=id=>document.getElementById(id);const st=$('st');
 const say=(t,ok)=>{st.textContent=t;st.className=ok?'ok':'err'};
-const form=()=>({provider:$('provider').value,baseUrl:$('baseUrl').value.trim(),apiKey:$('apiKey').value.trim(),model:$('model').value.trim()});
+const form=()=>({provider:$('provider').value,baseUrl:$('baseUrl').value.trim(),apiKey:$('apiKey').value.trim(),model:$('model').value.trim(),tiktokUsername:$('tiktokUsername').value.trim().replace(/^@/,'')});
+const TT_LABEL={off:'Mode tes (tanpa TikTok)',connecting:'Menyambung ke TikTok...',live:'Terhubung live',offline:'Belum live / gagal konek (dicoba lagi otomatis)',reconnecting:'Terputus, menyambung ulang...',ended:'Live selesai'};
+const showTt=c=>{$('ttst').textContent='Status TikTok: '+(TT_LABEL[c.ttStatus]||c.ttStatus||'-')+(c.tiktokUsername?' @'+c.tiktokUsername:'')};
 fetch('/api/settings?t='+T).then(r=>r.json()).then(c=>{
   $('provider').value=c.provider;$('baseUrl').value=c.baseUrl;$('model').value=c.model;
   $('apiKey').value=c.apiKey||'';$('apiKey').placeholder=c.hasKey?'key tersimpan (kosongkan/mask = tidak diganti)':'sk-...';
+  $('tiktokUsername').value=c.tiktokUsername||'';showTt(c);
 }).catch(()=>say('Gagal memuat pengaturan.',false));
+setInterval(()=>fetch('/api/settings?t='+T).then(r=>r.json()).then(showTt).catch(()=>{}),3000);
 $('provider').onchange=e=>{if(e.target.value==='deepseek'){$('baseUrl').value='https://api.deepseek.com';if(!$('model').value)$('model').value='deepseek-flash'}};
 $('save').onclick=async()=>{say('Menyimpan...',true);
   const r=await fetch('/api/settings?t='+T,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form())});
   const j=await r.json().catch(()=>({}));
-  if(j.ok){$('apiKey').value=j.apiKey||'';say('Tersimpan: '+j.provider+' / '+j.model,true)}else say('Gagal menyimpan.',false)};
+  if(j.ok){$('apiKey').value=j.apiKey||'';$('tiktokUsername').value=j.tiktokUsername||'';showTt(j);say('Tersimpan: '+j.provider+' / '+j.model+(j.tiktokUsername?' / TikTok @'+j.tiktokUsername:' / mode tes'),true)}else say('Gagal menyimpan: '+(j.error||''),false)};
 $('test').onclick=async()=>{say('Menghubungi LLM...',true);
   const r=await fetch('/api/test-llm?t='+T,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form())});
   const j=await r.json().catch(()=>({}));
@@ -208,7 +232,7 @@ http.createServer(async (req, res) => {
     }
     if (url.pathname === '/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', ...SEC });
-      res.write(`data: ${JSON.stringify({ type: 'status', status: ttStatus, user: TT_USER })}\n\n`);
+      res.write(`data: ${JSON.stringify({ type: 'status', status: ttStatus, user: cfg.tiktokUsername || '' })}\n\n`);
       clients.add(res); const ka = setInterval(() => res.write(': ping\n\n'), 20000);
       req.on('close', () => { clients.delete(res); clearInterval(ka); });
       return;
@@ -232,7 +256,7 @@ http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/settings' && req.method === 'GET') {
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...SEC }).end(JSON.stringify(publicCfg()));
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...SEC }).end(JSON.stringify({ ...publicCfg(), ttStatus }));
       return;
     }
     if (url.pathname === '/api/settings' && req.method === 'POST') {
@@ -244,9 +268,20 @@ http.createServer(async (req, res) => {
       // key kosong / masih mask = pertahankan key lama
       if (typeof body.apiKey === 'string' && body.apiKey.trim() && !body.apiKey.includes('•')) next.apiKey = body.apiKey.trim();
       if (next.provider === 'deepseek' && !next.baseUrl) next.baseUrl = 'https://api.deepseek.com';
+      let userChanged = false;
+      if (typeof body.tiktokUsername === 'string') {
+        const u = body.tiktokUsername.trim().replace(/^@/, '');
+        if (u && !/^[A-Za-z0-9._]{1,30}$/.test(u)) {
+          res.writeHead(400, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...SEC }).end(JSON.stringify({ ok: false, error: 'username TikTok tidak valid' }));
+          return;
+        }
+        userChanged = u !== (cfg.tiktokUsername || '');
+        next.tiktokUsername = u;
+      }
       await saveCfg(next);
-      console.log('[Panel] pengaturan AI disimpan:', cfg.provider, cfg.model);
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...SEC }).end(JSON.stringify({ ok: true, ...publicCfg() }));
+      console.log('[Panel] pengaturan disimpan:', cfg.provider, cfg.model, cfg.tiktokUsername ? '@' + cfg.tiktokUsername : '(mode tes)');
+      if (userChanged) restartTikTok();
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...SEC }).end(JSON.stringify({ ok: true, ...publicCfg(), ttStatus }));
       return;
     }
     if (url.pathname === '/api/test-llm' && req.method === 'POST') {
@@ -294,4 +329,20 @@ http.createServer(async (req, res) => {
     console.error(e);
     res.writeHead(500).end('error');
   }
-}).listen(PORT, '127.0.0.1', () => console.log(`Buka http://localhost:${PORT}  (OBS: /?obs 1080x1920, panel: /panel)`));
+}).listen(PORT, '127.0.0.1', () => {
+  console.log(`Buka http://localhost:${PORT}  (OBS: /?obs 1080x1920, panel: /panel)`);
+  console.log('Server jalan di jendela ini. Tutup jendela CMD / Ctrl+C = server berhenti total.');
+  // Buka panel + layar live otomatis di browser default (matikan: BUKA_BROWSER=0)
+  if (process.env.BUKA_BROWSER !== '0') {
+    const urls = [`http://localhost:${PORT}/panel`, `http://localhost:${PORT}/`];
+    setTimeout(() => {
+      for (const u of urls) {
+        const cmd = process.platform === 'win32' ? `start "" "${u}"`
+          : process.platform === 'darwin' ? `open "${u}"` : `xdg-open "${u}"`;
+        exec(cmd, () => {}); // pembuka browser sesaat saja, server tetap foreground
+      }
+    }, 600);
+  }
+});
+// Tutup CMD / Ctrl+C / SIGTERM -> proses mati total, tidak ada daemon tertinggal
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(0));

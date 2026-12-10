@@ -1,0 +1,82 @@
+# Editor Map Queue Town
+
+Editor drag-and-drop untuk menyusun map kota, plus paket aset yang sama
+untuk dipakai di live dan short animasi. Tanpa build step, Three.js r128 lokal.
+
+## Cara buka
+
+- Jalankan aplikasi seperti biasa (`jalankan.bat`), lalu buka
+  **http://localhost:3000/editor**
+- Atau buka file `editor/index.html` langsung di browser (klik 2x).
+  Three.js diambil dari `../public/three.min.js`, jadi foldernya jangan dipisah.
+
+## Cara pakai (ala Blender ringan)
+
+- **Tambah aset**: klik aset di panel kiri (muncul di tengah map),
+  atau seret aset dari panel lalu lepas di titik map yang diinginkan.
+- **Pilih objek**: klik objeknya. Kotak kuning = terpilih.
+- **Pindah**: seret objek terpilih di atas tanah. Centang *Snap grid 0,5*
+  supaya posisinya rapi kelipatan 0,5.
+- **Kamera**: seret area kosong atau klik tengah = putar kamera,
+  roda mouse = zoom, Shift+seret atau klik kanan+seret = geser kamera.
+- **Putar / skala / duplikat / hapus**: tombol di panel kanan, atau shortcut:
+  `R` putar 15°, `Ctrl+D` duplikat, `Delete` hapus,
+  tombol panah geser objek (Shift = lebih jauh).
+- **Undo/redo**: `Ctrl+Z` / `Ctrl+Y`.
+- **Bangunan** bisa diganti papan nama toko, warna, dan tingginya
+  di panel kanan saat bangunan terpilih.
+- **Pratinjau efek** di panel kiri bawah: confetti, debu, buka/tutup
+  gerbang, dan karakter jalan — buat cek rasa adegannya.
+- Layout **tersimpan otomatis** di browser (localStorage), jadi tutup
+  tab lalu buka lagi layoutmu tetap ada. Tombol *Layout bawaan*
+  mengembalikan map seperti live saat ini.
+
+## Simpan / muat layout
+
+- **Export JSON** mengunduh `queue-town-layout.json` — ini file layout-nya:
+  daftar objek berisi tipe, posisi, putaran, skala, dan properti.
+- **Import JSON** memuat lagi file layout tersebut.
+- Layout ini yang nanti dipakai short animasi (dan live bila dihubungkan):
+  muat dengan `TownAssets.buildLayout(scene, layout)` dari `assets.js`.
+
+## Buka di Three.js Editor resmi (threejs.org/editor)
+
+File `queue-town-scene.json` di folder ini adalah scene lengkap
+(map + karakter contoh, tekstur sudah tertanam) dalam format JSON
+Three.js (ObjectLoader):
+
+1. Buka https://threejs.org/editor
+2. Menu **File > Import**, pilih `queue-town-scene.json`.
+3. Map Queue Town muncul lengkap; objek bisa dipilih dari outliner
+   kanan (namanya seperti `building item-3`, `gate item-14`, `officer ...`).
+
+Catatan: di editor resmi objeknya sudah jadi mesh biasa (bukan aset
+parametrik), cocok buat utak-atik bebas / render. Buat menyusun ulang
+map dengan aset yang sama, pakai editor drag-and-drop di folder ini.
+Tombol **Scene Three.js Editor** di editor kami juga bisa mengunduh
+scene dari layout terbarumu kapan saja.
+
+## Paket aset untuk short animasi (`assets.js`)
+
+```html
+<script src="../public/three.min.js"></script>
+<script src="assets.js"></script>
+<script>
+  const scene = new THREE.Scene();
+  TownAssets.createBase(scene);                    // langit, tanah, jalan, cahaya
+  const kota = TownAssets.buildLayout(scene, layoutJson); // objek dari layout
+  const fx = new TownAssets.Effects(scene);        // confetti, debu, kupu-kupu, burung
+  fx.setGate(kota.gate);
+  fx.openGate(true);                               // gerbang membuka + cahaya hangat
+  fx.burstConfetti(0, 3.4, 0);
+  // tiap frame:
+  fx.update(dt, now, kota.clouds);
+  kota.characters.forEach(c => TownAssets.animateCharacter(c, now, walking, dt));
+</script>
+```
+
+Aset yang tersedia: bangunan toko (papan nama/warna/tinggi bisa diatur),
+menara jam, gerbang QUEUE TOWN berpintu, pohon, lampu jalan, bangku,
+pot bunga, penjara, podium, awan, karakter pengurus (officer) dan warga
+blocky dengan variasi rambut (acak/klimis/pendek/panjang/hijab/peci)
+dan baju bertekstur (kotak/garis/batik/koko/rompi/polos).

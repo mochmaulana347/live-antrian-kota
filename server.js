@@ -326,6 +326,16 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store', ...SEC }).end(html);
       return;
     }
+    if (url.pathname === '/editor' || url.pathname === '/editor/' || url.pathname === '/editor/index.html'
+        || url.pathname === '/editor/assets.js' || url.pathname === '/editor/queue-town-scene.json') {
+      const file = url.pathname.endsWith('assets.js') ? './editor/assets.js'
+        : url.pathname.endsWith('.json') ? './editor/queue-town-scene.json' : './editor/index.html';
+      const type = file.endsWith('.js') ? 'text/javascript'
+        : file.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8';
+      const body = await readFile(new URL(file, import.meta.url));
+      res.writeHead(200, { 'Content-Type': type, 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store', ...SEC }).end(body);
+      return;
+    }
     if (url.pathname === '/three.min.js') {
       const js = await readFile(new URL('./public/three.min.js', import.meta.url));
       res.writeHead(200, { 'Content-Type': 'text/javascript', ...SEC }).end(js);
@@ -340,7 +350,7 @@ http.createServer(async (req, res) => {
   if (e.code === 'EADDRINUSE') { console.log(`Port ${PORT} masih dipakai server lama. Tutup jendela CMD server lama, lalu jalankan lagi.`); process.exit(1); }
   throw e;
 }).listen(PORT, '127.0.0.1', () => {
-  console.log(`Buka http://localhost:${PORT}  (OBS: /?obs 1080x1920, panel: /panel)`);
+  console.log(`Buka http://localhost:${PORT}  (OBS: /?obs 1080x1920, panel: /panel, editor map: /editor)`);
   console.log('Server jalan di jendela ini. Tutup jendela CMD / Ctrl+C = server berhenti total.');
   // Buka panel + layar live otomatis di browser default (matikan: BUKA_BROWSER=0)
   if (process.env.BUKA_BROWSER !== '0') {

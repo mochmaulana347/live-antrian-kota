@@ -75,3 +75,10 @@ Keamanan (sudah aktif otomatis):
 - three.js disimpan lokal (tidak diambil dari internet saat live).
 - Jangan bagikan isi folder ini / API key / config.json ke orang lain.
   Jangan port-forward port 3000.
+
+Editor map (drag-and-drop):
+- Buka http://localhost:3000/editor saat server jalan, atau klik 2x
+  editor/index.html. Seret aset ke map, klik objek untuk memindah,
+  putar, duplikat, hapus. Export/Import layout JSON.
+- Mau buka di Three.js Editor resmi (threejs.org/editor): File > Import,
+  pilih editor/queue-town-scene.json. Panduan lengkap: editor/README.md.

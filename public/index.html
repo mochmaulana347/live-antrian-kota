@@ -244,21 +244,21 @@ function lamp(x,z){const g=new THREE.Group();g.position.set(x,0,z);S.add(g);
  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,3.4,8),SM(0x37474f));pole.position.y=1.7;pole.castShadow=true;g.add(pole);
  sbox(.7,.1,.14,0x37474f,x<0?.3:-.3,3.4,0,g);
  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),lampGlow);bulb.position.set(x<0?.62:-.62,3.22,0);g.add(bulb)}
-[-14,-4,7,17].forEach(z=>{lamp(-2.9,z);lamp(2.9,z+3)});
+[-16,-8,10,19].forEach(z=>{lamp(-3.3,z);lamp(3.3,z+4)}); // jauh dari area gerbang/antrean
 function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);S.add(g);
  const tr=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,1.5,7),SM(0x6d4c41));tr.position.y=.75;tr.castShadow=true;g.add(tr);
  [[0,2.1,0,1.7],[.55,2.7,.2,1.25],[-.5,2.8,-.15,1.15],[0,3.4,0,.95]].forEach(([tx,ty,tz,ts],i)=>
    sbox(ts,ts,ts,[0x3e9c35,0x4cb944,0x35912e,0x57c84e][i],tx,ty,tz,g))}
-tree(-3.6,-10);tree(3.6,-16,1.15);tree(-3.6,11,1.1);tree(3.6,13);tree(-3.8,20,1.2);tree(3.8,-24,1.1);tree(-4,-21);tree(4.2,3,.9);
+tree(-5,-12);tree(5.2,-18,1.15);tree(-5.2,14,1.1);tree(5.2,15);tree(-5.4,23,1.2);tree(5.4,-26,1.1);tree(-5.2,-23);tree(5,-8,.9); // |x|>=5: tidak pernah menutupi wajah saat zoom
 function bench(x,z){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=x<0?Math.PI/2:-Math.PI/2;S.add(g);
  sbox(1.7,.1,.5,0x8a5a3b,0,.48,0,g);sbox(1.7,.45,.09,0x8a5a3b,0,.85,-.24,g);
  sbox(.12,.48,.45,0x37474f,-.7,.24,0,g);sbox(.12,.48,.45,0x37474f,.7,.24,0,g)}
-bench(-3.3,4.5);bench(3.3,-7.5);bench(-3.3,-15);
+bench(-3.7,6.5);bench(3.7,-9.5);bench(-3.7,-16);
 function flowerPot(x,z){const g=new THREE.Group();g.position.set(x,0,z);S.add(g);
  const pot=new THREE.Mesh(new THREE.CylinderGeometry(.34,.26,.5,10),SM(0xb85c38));pot.position.y=.25;pot.castShadow=true;g.add(pot);
  sbox(.55,.3,.55,0x3e9c35,0,.62,0,g);
  [0xe94f64,0xffcf3f,0xff8fab,0xffffff].forEach((c,i)=>sbox(.16,.16,.16,c,(i%2?.2:-.2),.85,(i<2?.18:-.18),g))}
-flowerPot(-2.6,1.2);flowerPot(2.6,1.2);flowerPot(-2.6,-2.2);flowerPot(2.6,-2.2);flowerPot(-3.2,9);flowerPot(3.2,10.5);
+flowerPot(-3.2,-3.4);flowerPot(3.2,-3.4);flowerPot(-3.2,8.5);flowerPot(3.2,9.5);flowerPot(-3.4,-12);flowerPot(3.4,14);
 // petak bunga + batu kecil (instanced, ringan)
 {const dummyO=new THREE.Object3D();
  const flowers=new THREE.InstancedMesh(BG(.17,.17,.17),new THREE.MeshLambertMaterial({color:0xffffff}),140);
@@ -543,14 +543,20 @@ const fastEl=document.getElementById('fast'),chat=document.getElementById('chat'
 const leaving=[];let chatNo=0,ticketNo=0,state='idle',t=0,reply=null,bubTarget=null;
 const camPos=new THREE.Vector3(0,9,22),camLook=new THREE.Vector3(0,1,2),wantPos=camPos.clone(),wantLook=camLook.clone();
 // Kamera 'berdiri' di kiri: nyorot pengurus, nengok ke antrian (geser dikit + lensa lebih lebar), lalu nengok balik.
-const BASE=new THREE.Vector3(-4.8,3.2,11),KLOOK=new THREE.Vector3(.3,1.9,-1); // cukup jauh: gerbang + bangunan + menara jam masuk frame 9:16
-const QPOS=new THREE.Vector3(-3.2,3.4,-1.5),QLOOK=new THREE.Vector3(.4,1.1,7);
-const FOV={answer:66,ask:56,reply:56};
+// Zoom ke MUKA siapa pun yang lagi ngomong. dirZ: arah hadap pembicara
+// (pengurus +1 menghadap antrian, pemohon -1 menghadap pengurus).
+// Kamera menyamping kiri-depan pembicara, wajah di tengah-atas frame 9:16.
+function faceShot(mesh,dirZ,wide=1){
+  const p=mesh.position,faceY=mesh.userData.headY*.833; // pusat kepala
+  return [new THREE.Vector3(p.x-1.35*wide,faceY+.34*wide,p.z+dirZ*3.1*wide),
+          new THREE.Vector3(p.x,faceY-.24,p.z)];
+}
+const FOV={answer:44,ask:44,reply:48}; // close-up muka; idle/walk lebar 56
 const shot={
   idle:()=>[new THREE.Vector3(7.5,10,21),new THREE.Vector3(0,1.2,-1)],
-  ask:()=>[BASE,KLOOK],
-  answer:()=>[QPOS,QLOOK], // lurus dari atas bahu pengurus ke seluruh antrian
-  reply:()=>[BASE,KLOOK],
+  ask:()=>faceShot(keeper,1),                 // pengurus bertanya
+  answer:()=>faceShot(current.mesh,-1),       // pemohon menjawab
+  reply:()=>faceShot(keeper,1,1.45),          // pengurus memberi keputusan, sedikit lebih lebar
   walk:()=>[current.mesh.position.clone().add(new THREE.Vector3(2.8,3.2,5.5)),current.mesh.position.clone().setY(1.4)]
 };
 // ===== SUARA (Edge TTS lewat server lokal /tts) =====

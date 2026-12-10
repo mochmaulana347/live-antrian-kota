@@ -72,6 +72,7 @@ const TOKEN = randomBytes(24).toString('hex');
 const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cross-Origin-Resource-Policy': 'same-origin' };
+const BROWSER_HEADERS = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', Accept: 'application/json', 'Accept-Language': 'id-ID,id;q=0.9,en;q=0.8' };
 const aiOn = () => !!cfg.apiKey;
 if (!cfg.apiKey) console.log('AI pengurus nonaktif (API key kosong, isi di /panel), pakai template.');
 
@@ -80,7 +81,7 @@ async function keeper(name, text) {
   const isDS = cfg.provider === 'deepseek';
   const r = await fetch(chatUrl(), {
     method: 'POST', signal: ctl.signal,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}`, ...BROWSER_HEADERS },
     body: JSON.stringify({
       model: cfg.model, max_tokens: 800, temperature: 0.8,
       ...(isDS ? { thinking: { type: 'disabled' } } : {}),
@@ -294,11 +295,11 @@ http.createServer(async (req, res) => {
       try {
         const r = await fetch(base + '/chat/completions', {
           method: 'POST', signal: ctl.signal,
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, ...BROWSER_HEADERS },
           body: JSON.stringify({ model, max_tokens: 50, messages: [{ role: 'user', content: 'Balas hanya: OK' }] }),
         });
         const txt = await r.text();
-        if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + txt.slice(0, 160));
+        if (!r.ok) throw new Error(r.status === 403 && /just a moment|cloudflare/i.test(txt) ? 'HTTP 403 Cloudflare menolak. Coba lagi sebentar lagi / cek base URL.' : 'HTTP ' + r.status + ': ' + txt.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160));
         const j = JSON.parse(txt);
         const ans = j.choices?.[0]?.message?.content || j.choices?.[0]?.message?.reasoning_content || '';
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...SEC })

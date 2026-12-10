@@ -330,6 +330,9 @@ http.createServer(async (req, res) => {
     console.error(e);
     res.writeHead(500).end('error');
   }
+}).on('error', e => {
+  if (e.code === 'EADDRINUSE') { console.log(`Port ${PORT} masih dipakai server lama. Tutup jendela CMD server lama, lalu jalankan lagi.`); process.exit(1); }
+  throw e;
 }).listen(PORT, '127.0.0.1', () => {
   console.log(`Buka http://localhost:${PORT}  (OBS: /?obs 1080x1920, panel: /panel)`);
   console.log('Server jalan di jendela ini. Tutup jendela CMD / Ctrl+C = server berhenti total.');

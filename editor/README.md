@@ -80,3 +80,57 @@ menara jam, gerbang QUEUE TOWN berpintu, pohon, lampu jalan, bangku,
 pot bunga, penjara, podium, awan, karakter pengurus (officer) dan warga
 blocky dengan variasi rambut (acak/klimis/pendek/panjang/hijab/peci)
 dan baju bertekstur (kotak/garis/batik/koko/rompi/polos).
+
+## Kota Luas — map multi-guna untuk scene animasi
+
+Selain map antrean kota, ada **Kota Luas**: satu kota blocky luas
+(±210×210) dengan banyak zona latar, buat dipakai bergantian di
+naskah-naskah animasi ke depan. Map live antrean kota tidak berubah.
+
+Buka pratinjaunya di **http://localhost:3000/editor/kota**
+(atau file `editor/kota.html` langsung). Klik zona di panel kiri
+untuk melompat ke sana, tombol **Siang / Sore / Malam** mengganti
+suasana cahaya. Parameter URL juga bisa: `kota.html?zona=pasar&waktu=malam`.
+
+Zona-zonanya:
+
+| Zona | Isi | Cocok buat adegan |
+|---|---|---|
+| Alun-alun & Gerbang | air mancur, gerbang QUEUE TOWN, menara jam, halte | pembuka, pengumuman, antrean |
+| Jalan Toko | toko KOPI/ROTI/MIE/BUKU/BUNGA/TOKO, mobil parkir | belanja, jalan-jalan, ketemuan |
+| Pasar Tradisional | 12 lapak bertenda warna-warni, gerbang PASAR | tawar-menawar, keramaian pagi |
+| Perumahan | 8 rumah berpagar, pos ronda + kentongan | pulang kampung, ronda malam |
+| Sekolah | gedung SEKOLAH, lapangan, ring basket, bendera | upacara, jam istirahat, olahraga |
+| Taman & Kolam | kolam + jembatan kecil, gazebo, bebek | santai, piknik, galau di bangku |
+| Sungai & Jembatan | sungai ke laut, 2 jembatan, perahu | menyeberang, mancing, banjir |
+| Bukit Pohon Besar | bukit, jalan setapak, pohon raksasa di puncak | naik bukit, lihat matahari terbit |
+| Sawah | petak berundak, gubuk, orang-orangan sawah | panen, pulang ke desa |
+| Stasiun | gedung STASIUN, peron, kereta 3 gerbong, palang | berangkat/pulang, perpisahan |
+| Pantai | pasir, laut berombak, payung, kelapa, menara penjaga, dermaga | liburan, senja, main air |
+
+### Pakai di scene animasi (`kota-luas.js`)
+
+```html
+<script src="../public/three.min.js"></script>
+<script src="assets.js"></script>
+<script src="kota-luas.js"></script>
+<script>
+  const kota = KotaLuas.buildKotaLuas(scene);
+  kota.setTimeOfDay('sore');              // 'siang' | 'sore' | 'malam'
+  // pilih zona latar + kamera yang disarankan:
+  const zona = KotaLuas.ZONES.find(z => z.id === 'pasar');
+  camera.position.set(...zona.camera.pos);
+  camera.lookAt(...zona.camera.target);
+  // tiap frame:
+  kota.update(dt, now);                   // awan, air sungai/laut, air mancur, bendera
+  kota.characters.forEach(c => TownAssets.animateCharacter(c, now, false, dt));
+</script>
+```
+
+`KotaLuas.ZONES` berisi daftar zona `{id, name, desc, center, camera:{pos, target}}`
+— scene tinggal pilih zona, kamera langsung pas. Karakter contoh
+sudah tersebar di tiap zona (`kota.characters`), gerbang alun-alun
+bisa dibuka lewat `TownAssets.Effects` + `fx.setGate(kota.gate)`.
+
+File `kota-luas-scene.json` adalah scene lengkapnya untuk
+**threejs.org/editor** (File > Import), sama seperti scene Queue Town.

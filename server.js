@@ -327,8 +327,13 @@ http.createServer(async (req, res) => {
       return;
     }
     if (url.pathname === '/editor' || url.pathname === '/editor/' || url.pathname === '/editor/index.html'
-        || url.pathname === '/editor/assets.js' || url.pathname === '/editor/queue-town-scene.json') {
-      const file = url.pathname.endsWith('assets.js') ? './editor/assets.js'
+        || url.pathname === '/editor/assets.js' || url.pathname === '/editor/queue-town-scene.json'
+        || url.pathname === '/editor/kota' || url.pathname === '/editor/kota.html'
+        || url.pathname === '/editor/kota-luas.js' || url.pathname === '/editor/kota-luas-scene.json') {
+      const file = url.pathname.endsWith('kota-luas.js') ? './editor/kota-luas.js'
+        : url.pathname.endsWith('kota-luas-scene.json') ? './editor/kota-luas-scene.json'
+        : url.pathname.endsWith('kota') || url.pathname.endsWith('kota.html') ? './editor/kota.html'
+        : url.pathname.endsWith('assets.js') ? './editor/assets.js'
         : url.pathname.endsWith('.json') ? './editor/queue-town-scene.json' : './editor/index.html';
       const type = file.endsWith('.js') ? 'text/javascript'
         : file.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8';

@@ -49,6 +49,20 @@ Mematikan server:
   Browser Source di OBS akan berhenti menerima gambar sampai server
   dijalankan lagi.
 
+Musik latar:
+- Instrumental loop dibuat sendiri oleh aplikasi (tanpa file, bebas lisensi),
+  volumenya kecil dan otomatis mengecil saat pengurus/viewer bicara.
+- Atur on/off + volume di panel kontrol halaman live, atau permanen di /panel.
+- Di browser biasa musik mulai setelah klik pertama di halaman (aturan
+  browser). Di OBS Browser Source musik langsung jalan; centang "Control
+  audio via OBS" supaya masuk ke live.
+
+Pindah tab / minimize:
+- Antrean, suara, dan musik tetap jalan walau tab browser di background
+  (logika digerakkan timer worker, bukan animasi layar). Balik ke tab-nya,
+  tidak ada lompatan.
+- Di OBS memang tidak pernah pause: Browser Source tidak di-throttle.
+
 Keamanan (sudah aktif otomatis):
 - AI tidak punya akses/alat apa pun ke laptop: cuma terima teks, balas teks.
 - Server hanya bisa dibuka dari laptop ini (127.0.0.1), Host wajib localhost.

@@ -37,10 +37,12 @@ let cfg = {
   apiKey: process.env.DEEPSEEK_API_KEY || '',
   model: process.env.DEEPSEEK_MODEL || 'deepseek-flash',
   tiktokUsername: (process.env.TIKTOK_USERNAME || '').replace(/^@/, '').trim(),
+  musicOn: true,
+  musicVolume: 0.35,
 };
 try { cfg = { ...cfg, ...JSON.parse(await readFile(CFG_FILE, 'utf8')) }; } catch {}
 const maskKey = k => k ? '••••••••' + String(k).slice(-4) : '';
-const publicCfg = () => ({ provider: cfg.provider, baseUrl: cfg.baseUrl, model: cfg.model, apiKey: maskKey(cfg.apiKey), hasKey: !!cfg.apiKey, tiktokUsername: cfg.tiktokUsername || '' });
+const publicCfg = () => ({ provider: cfg.provider, baseUrl: cfg.baseUrl, model: cfg.model, apiKey: maskKey(cfg.apiKey), hasKey: !!cfg.apiKey, tiktokUsername: cfg.tiktokUsername || '', musicOn: cfg.musicOn !== false, musicVolume: typeof cfg.musicVolume === 'number' ? cfg.musicVolume : 0.35 });
 async function saveCfg(next) {
   cfg = { ...cfg, ...next };
   await writeFile(CFG_FILE, JSON.stringify(cfg, null, 2));
@@ -70,7 +72,7 @@ const MAX_AI_PER_HOUR = 300; let aiCalls = [];
 // yang kamu buka di browser tidak bisa memanggil /keeper atau /tts di laptopmu.
 const TOKEN = randomBytes(24).toString('hex');
 const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
-const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src blob:; worker-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cross-Origin-Resource-Policy': 'same-origin' };
 const BROWSER_HEADERS = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', Accept: 'application/json', 'Accept-Language': 'id-ID,id;q=0.9,en;q=0.8' };
 const aiOn = () => !!cfg.apiKey;
@@ -184,18 +186,20 @@ a{color:#ffcf3f}
 <label>Model</label><input id="model" placeholder="deepseek-flash">
 <label>Username TikTok (kosong = mode tes tanpa TikTok)</label><input id="tiktokUsername" placeholder="usernamekamu" autocomplete="off">
 <div id="ttst" style="margin-top:8px;font-size:14px;opacity:.9"></div>
+<label><input id="musicOn" type="checkbox" style="width:auto;min-height:auto"> Musik latar (instrumental loop, mengecil saat ada yang bicara)</label>
+<label>Volume musik</label><input id="musicVolume" type="range" min="0" max="100" value="35">
 <div class="row"><button id="test" class="alt" type="button">Tes Koneksi LLM</button><button id="save" type="button">Simpan</button></div>
 <div id="st"></div>
 </div><script>
 const T='__TOKEN__';const $=id=>document.getElementById(id);const st=$('st');
 const say=(t,ok)=>{st.textContent=t;st.className=ok?'ok':'err'};
-const form=()=>({provider:$('provider').value,baseUrl:$('baseUrl').value.trim(),apiKey:$('apiKey').value.trim(),model:$('model').value.trim(),tiktokUsername:$('tiktokUsername').value.trim().replace(/^@/,'')});
+const form=()=>({provider:$('provider').value,baseUrl:$('baseUrl').value.trim(),apiKey:$('apiKey').value.trim(),model:$('model').value.trim(),tiktokUsername:$('tiktokUsername').value.trim().replace(/^@/,''),musicOn:$('musicOn').checked,musicVolume:$('musicVolume').value/100});
 const TT_LABEL={off:'Mode tes (tanpa TikTok)',connecting:'Menyambung ke TikTok...',live:'Terhubung live',offline:'Belum live / gagal konek (dicoba lagi otomatis)',reconnecting:'Terputus, menyambung ulang...',ended:'Live selesai'};
 const showTt=c=>{$('ttst').textContent='Status TikTok: '+(TT_LABEL[c.ttStatus]||c.ttStatus||'-')+(c.tiktokUsername?' @'+c.tiktokUsername:'')};
 fetch('/api/settings?t='+T).then(r=>r.json()).then(c=>{
   $('provider').value=c.provider;$('baseUrl').value=c.baseUrl;$('model').value=c.model;
   $('apiKey').value=c.apiKey||'';$('apiKey').placeholder=c.hasKey?'key tersimpan (kosongkan/mask = tidak diganti)':'sk-...';
-  $('tiktokUsername').value=c.tiktokUsername||'';showTt(c);
+  $('tiktokUsername').value=c.tiktokUsername||'';$('musicOn').checked=c.musicOn!==false;$('musicVolume').value=Math.round((c.musicVolume??.35)*100);showTt(c);
 }).catch(()=>say('Gagal memuat pengaturan.',false));
 setInterval(()=>fetch('/api/settings?t='+T).then(r=>r.json()).then(showTt).catch(()=>{}),3000);
 $('provider').onchange=e=>{if(e.target.value==='deepseek'){$('baseUrl').value='https://api.deepseek.com';if(!$('model').value)$('model').value='deepseek-flash'}};
@@ -279,6 +283,8 @@ http.createServer(async (req, res) => {
         userChanged = u !== (cfg.tiktokUsername || '');
         next.tiktokUsername = u;
       }
+      if (typeof body.musicOn === 'boolean') next.musicOn = body.musicOn;
+      if (typeof body.musicVolume === 'number' && isFinite(body.musicVolume)) next.musicVolume = Math.min(1, Math.max(0, body.musicVolume));
       await saveCfg(next);
       console.log('[Panel] pengaturan disimpan:', cfg.provider, cfg.model, cfg.tiktokUsername ? '@' + cfg.tiktokUsername : '(mode tes)');
       if (userChanged) restartTikTok();

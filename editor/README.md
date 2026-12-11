@@ -184,3 +184,39 @@ Pakai di scene animasi:
 `baseUrl` bisa diatur bila folder `models/` tidak sejajar halaman
 (bawaan `models/`). Di server lokal, model dilayani dari
 `/editor/models/*.glb`, jadi halaman di `/editor/karakter` langsung jalan.
+
+
+## Game Avatar multiplayer (`avatar.html`)
+
+Jalan-jalan bebas sebagai avatar di Kota Luas dan ngobrol dengan warga
+NPC. Buka **http://localhost:3000/editor/avatar** (atau file
+`editor/avatar.html` langsung), isi nama, pilih karakter, mulai.
+
+- **Gerak**: WASD / tombol panah, Shift = lari. Seret mouse = putar
+  kamera, roda mouse = zoom. Di HP ada joystick sentuh + tombol lari.
+- **Ngobrol NPC**: dekati warga (nama tampil di atas kepala), tekan
+  **E** atau tombol Ngobrol — percakapan bercabang sesuai zonanya
+  (pasar, sekolah, taman, stasiun, pantai, sawah, bukit, dll).
+- **Chat bebas**: ketik di kotak bawah, pesan muncul sebagai bubble di
+  atas karakter; NPC terdekat membalas. Emote: melambai, mengangguk,
+  menggeleng, lompat, duduk. Mode siang/sore/malam + musik latar
+  prosedural (tombol on/off, mulai setelah klik pertama).
+
+### Multiplayer online — semua orang bisa join
+
+Semua yang membuka halaman yang sama muncul sebagai avatar di kota
+yang sama: posisi, animasi, emote, dan chat bubble terlihat semua
+orang. Pemain yang keluar otomatis hilang. NPC tetap lokal di tiap
+pemain.
+
+- **Mode online bawaan (tanpa server sendiri)**: halaman tersambung ke
+  broker MQTT publik lewat WebSocket (broker.emqx.io, cadangan
+  HiveMQ/Mosquitto), topik `queue-town-avatar-v1`. Tinggal bagikan
+  link halamannya; siapa pun yang membuka langsung join.
+  **Batasnya jujur**: relay publik berarti siapa pun bisa masuk dan
+  membaca pesan di topik itu — jangan kirim data pribadi lewat chat.
+  Broker publik juga bisa lambat/penuh sewaktu-waktu.
+- **Mode server sendiri**: jalankan `node server-avatar.js` (relay
+  WebSocket kecil, port 3001), lalu buka
+  `editor/avatar.html?server=ws://localhost:3001`. Cocok untuk main
+  bareng di jaringan lokal / server pribadi.

@@ -72,7 +72,7 @@ const MAX_AI_PER_HOUR = 300; let aiCalls = [];
 // yang kamu buka di browser tidak bisa memanggil /keeper atau /tts di laptopmu.
 const TOKEN = randomBytes(24).toString('hex');
 const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
-const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src blob:; worker-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src blob:; worker-src 'self' blob:; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081 ws://localhost:* ws://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cross-Origin-Resource-Policy': 'same-origin' };
 const BROWSER_HEADERS = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', Accept: 'application/json', 'Accept-Language': 'id-ID,id;q=0.9,en;q=0.8' };
 const aiOn = () => !!cfg.apiKey;
@@ -334,6 +334,8 @@ http.createServer(async (req, res) => {
       '/editor/kota': './editor/kota.html', '/editor/kota.html': './editor/kota.html',
       '/editor/kota-luas.js': './editor/kota-luas.js',
       '/editor/kota-luas-scene.json': './editor/kota-luas-scene.json',
+      '/editor/avatar': './editor/avatar.html',
+      '/editor/avatar.html': './editor/avatar.html',
       '/editor/karakter': './editor/karakter.html',
       '/editor/karakter.html': './editor/karakter.html',
       '/editor/karakter.js': './editor/karakter.js',

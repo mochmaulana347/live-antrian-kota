@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Game Avatar — Jalan-jalan di Kota Luas</title>
+<style>
+:root{color-scheme:dark;--panel:rgba(16,38,46,.92);--ink:#f4f1ea;--acc:#ffcf3f;--line:#33505a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#87c5d6;color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+#view{position:fixed;inset:0}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+button{font:inherit;font-weight:650;border:1px solid var(--line);background:rgba(18,38,46,.92);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#2a1d00;border-color:transparent}
+#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:7px;align-items:flex-start;flex-wrap:wrap;pointer-events:none;z-index:20}
+#hud>*{pointer-events:auto}
+#title{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+#title b{font-size:16px}#title span{display:block;font-size:12px;opacity:.8}
+.spacer{flex:1}
+#hint{position:fixed;left:10px;bottom:76px;background:rgba(10,25,30,.78);padding:7px 11px;border-radius:9px;font-size:12.5px;z-index:15;pointer-events:none;max-width:min(520px,92vw)}
+#prompt{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:25;display:none;background:var(--acc);color:#2a1d00;font-weight:800;border-radius:999px;padding:10px 16px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#labels{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:10}
+.nametag{position:absolute;transform:translate(-50%,-100%);background:rgba(10,25,30,.72);padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.bubble{position:absolute;transform:translate(-50%,-115%);background:#fff;color:#17303a;padding:8px 11px;border-radius:14px;max-width:240px;font-size:13.5px;font-weight:600;box-shadow:0 5px 18px rgba(0,0,0,.22);text-align:center}
+.bubble:after{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+#dialog{position:fixed;left:50%;bottom:82px;transform:translateX(-50%);width:min(620px,94vw);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;z-index:30;display:none;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#dialog h2{margin:0 0 4px;font-size:17px;color:var(--acc)}
+#dialog p{margin:0 0 12px;font-size:15.5px}
+#choices{display:flex;gap:8px;flex-wrap:wrap}
+#chatbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(620px,94vw);display:flex;gap:8px;z-index:28}
+#chatbar input{flex:1;min-width:0;font:inherit;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.96);color:#17303a;padding:11px 13px}
+#emotes{position:fixed;right:10px;bottom:76px;display:flex;flex-direction:column;gap:7px;z-index:22}
+#emotes button{width:48px;height:44px;padding:0;font-size:19px;border-radius:50%}
+#joy{position:fixed;left:22px;bottom:96px;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);z-index:24;display:none;touch-action:none}
+#stick{position:absolute;left:50%;top:50%;width:50px;height:50px;border-radius:50%;background:rgba(255,207,63,.92);transform:translate(-50%,-50%)}
+#runBtn{position:fixed;left:154px;bottom:112px;z-index:24;display:none;border-radius:999px;padding:13px 16px}
+#start{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:linear-gradient(rgba(10,35,45,.28),rgba(10,35,45,.58));padding:16px}
+#startCard{width:min(560px,96vw);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.4)}
+#startCard h1{margin:0 0 6px;font-size:28px}#startCard p{opacity:.88}
+#pick{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0}
+#pick button{padding:14px 8px}
+#playBtn{background:var(--acc);color:#2a1d00;border:0;font-size:17px;padding:13px 28px;border-radius:999px}
+#status{position:fixed;top:76px;left:10px;background:rgba(10,25,30,.78);padding:7px 11px;border-radius:9px;z-index:16}
+@media(pointer:coarse){#joy,#runBtn{display:block}#hint{display:none}#emotes{bottom:232px}#dialog{bottom:238px}}
+@media(max-width:700px){#title span{display:none}.timeBtn{padding:7px 8px}#status{top:118px}}
+</style></head><body>
+<div id="view"></div><div id="labels"></div>
+<div id="hud">
+  <div id="title"><b>🎮 Game Avatar Kota Luas</b><span>Jalan-jalan, temui warga, ngobrol santai</span></div>
+  <span class="spacer"></span>
+  <button class="timeBtn on" data-time="siang">☀️ Siang</button>
+  <button class="timeBtn" data-time="sore">🌇 Sore</button>
+  <button class="timeBtn" data-time="malam">🌙 Malam</button>
+  <button id="musicBtn" class="on">🎵 Musik ON</button>
+  <button id="charBtn">🧍 Ganti karakter</button>
+  <button id="onlineBtn">🌐 Online: …</button>
+</div>
+<div id="status">Memuat kota dan warga…</div>
+<div id="hint">WASD / panah = jalan • Shift = lari • seret mouse = putar kamera • roda = zoom • E = ngobrol</div>
+<button id="prompt">💬 Ngobrol (E)</button>
+<div id="emotes">
+  <button data-emote="interact-right" title="Melambai">👋</button>
+  <button data-emote="emote-yes" title="Mengangguk">👍</button>
+  <button data-emote="emote-no" title="Menggeleng">🙅</button>
+  <button data-emote="jump" title="Lompat">⬆️</button>
+  <button data-emote="sit" title="Duduk">🪑</button>
+</div>
+<div id="joy"><div id="stick"></div></div>
+<button id="runBtn">🏃 Lari</button>
+<section id="dialog"><h2 id="dlgName"></h2><p id="dlgText"></p><div id="choices"></div></section>
+<form id="chatbar"><input id="chatInput" maxlength="120" placeholder="Ketik pesan… warga terdekat akan membalas" autocomplete="off"><button type="submit">Kirim</button></form>
+<div id="start"><div id="startCard">
+  <h1>🏙️ Game Avatar</h1>
+  <p>Pilih karaktermu, lalu jalan-jalan bebas di Kota Luas. Dekati warga dan tekan <b>E</b> untuk ngobrol.</p>
+  <input id="nameInput" maxlength="20" placeholder="Nama pemainmu (mis. Moga)" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);margin-top:8px">
+  <div id="pick"></div>
+  <p style="font-size:12.5px;opacity:.85">🌐 Online: semua orang yang membuka halaman ini muncul di kota yang sama dan bisa ngobrol. Relay publik, jadi jangan kirim data pribadi.</p>
+  <button id="playBtn">▶ Mulai jalan-jalan</button>
+  <p style="font-size:12.5px">WASD / joystick untuk bergerak • Shift untuk lari • seret untuk kamera</p>
+</div></div>
+<script>
+  document.write('<script src="' + (location.protocol.indexOf('http') === 0 ? '/three.min.js' : '../public/three.min.js') + '"><\/script>');
+</script>
+<script src="GLTFLoader.js"></script>
+<script src="assets.js"></script>
+<script src="kota-luas.js"></script>
+<script src="karakter.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id), view=$('view'), labels=$('labels');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+view.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(55,1,.1,900);
+const kota=KotaLuas.buildKotaLuas(scene,{characters:false});
+const fx=new TownAssets.Effects(scene); fx.setGate(kota.gate);
+
+/* ---------- data NPC: nama, zona, posisi, patroli, dialog bercabang ---------- */
+const NPC_DATA=[
+ {name:'Bu Sari',zone:'Pasar',variant:'female-d',pos:[-38,14],greet:'Pagi! Sayurnya baru datang, masih segar-segar. Mau lihat-lihat dulu?',choices:[
+   {t:'Sayur apa yang paling laris?',r:'Bayam dan cabai, cepat sekali habisnya. Kalau datang kesiangan biasanya tinggal tomat.',next:[{t:'Wah, harus pagi ya.',r:'Iya! Pasar paling ramai sebelum jam delapan.'},{t:'Nanti aku mampir lagi.',r:'Siap, kutunggu. Hati-hati di jalan!'}]},
+   {t:'Pasarnya ramai ya, Bu.',r:'Ramai sekali, apalagi akhir pekan. Semua warga kota belanja di sini.'}]},
+ {name:'Pak Dedi',zone:'Sekolah',variant:'worker',pos:[38,-31],greet:'Halo! Lagi keliling kota ya? Sekolah kami baru selesai upacara.',choices:[
+   {t:'Lapangannya luas sekali.',r:'Iya, sore-sore anak-anak main basket di sini. Kamu boleh ikut nonton.'},
+   {t:'Benderanya berkibar bagus.',r:'Setiap pagi kami naikkan. Merah putih memang paling gagah.'}]},
+ {name:'Nadia',zone:'Taman',variant:'female-a',pos:[43,12],greet:'Hai! Duduk sini, anginnya enak. Bebek di kolam lagi berenang tuh.',choices:[
+   {t:'Taman ini favoritku.',r:'Sama! Sore hari cahayanya paling bagus buat foto.'},
+   {t:'Bebeknya ada berapa?',r:'Tiga yang rajin muncul. Yang paling kecil paling berani dekat orang.'}]},
+ {name:'Pak Haji Rahman',zone:'Stasiun',variant:'male-a',pos:[5,-59],greet:'Assalamualaikum. Mau berangkat ke mana, Nak? Kereta berikutnya sebentar lagi.',choices:[
+   {t:'Cuma jalan-jalan, Pak.',r:'Bagus, kota ini memang enak buat jalan santai. Jangan lupa mampir alun-alun.'},
+   {t:'Keretanya ke mana saja?',r:'Ke kota sebelah dan ke pantai. Duduk dekat jendela paling enak pemandangannya.'}]},
+ {name:'Lala',zone:'Pantai',variant:'female-a',pos:[28,80],greet:'Hai hai! Airnya lagi tenang. Mau main pasir atau lihat perahu nelayan?',choices:[
+   {t:'Senja di sini pasti bagus.',r:'Banget! Nanti sore matahari turun persis di atas laut.'},
+   {t:'Perahunya baru pulang?',r:'Iya, tadi pagi dapat ikan banyak. Sebagian dijual di pasar.'}]},
+ {name:'Mas Budi',zone:'Jalan Toko',variant:'male-a',pos:[3,38],greet:'Halo! Lagi cari apa? Di jalan ini ada kopi, roti, mie, sampai bunga.',choices:[
+   {t:'Rekomendasi kopi enak?',r:'Warung KOPI di ujung sana. Kopi susunya juara, rotinya juga baru matang.'},
+   {t:'Aku cuma lewat.',r:'Santai saja, jalan-jalan memang paling enak tanpa tujuan.'}]},
+ {name:'Mbak Rina',zone:'Perumahan',variant:'female-d',pos:[-40,-30],greet:'Hai, tetangga baru ya? Di sini warganya ramah-ramah, pos ronda selalu ada orang.',choices:[
+   {t:'Lingkungannya asri.',r:'Iya, tiap rumah rajin siram tanaman. Pagi-pagi burungnya ramai.'},
+   {t:'Pos rondanya di mana?',r:'Di tengah perumahan, ada kentongannya. Malam minggu biasanya pada ngopi di sana.'}]},
+ {name:'Kakek Wiryo',zone:'Sawah',variant:'worker',pos:[-46,50],greet:'Nak, lihat padinya. Sebentar lagi menguning, panen besar kita.',choices:[
+   {t:'Sawahnya indah, Kek.',r:'Hasil kerja setahun. Orang-orangan sawah itu buatanku sendiri, biar burung tidak nakal.'},
+   {t:'Panennya kapan?',r:'Dua minggu lagi. Datang saja, nanti Kakek kasih beras baru.'}]},
+ {name:'Tania',zone:'Bukit',variant:'female-a',pos:[-64,-56],greet:'Hosh… naik bukitnya lumayan juga. Tapi lihat, seluruh kota kelihatan dari sini!',choices:[
+   {t:'Pemandangannya keren!',r:'Kan! Pohon besar di puncak itu sudah ada sejak aku kecil.'},
+   {t:'Kamu sering ke sini?',r:'Tiap akhir pekan. Bawa bekal, duduk di bawah pohon, pulang pas sore.'}]},
+ {name:'Pak RT Joko',zone:'Alun-alun',variant:'worker',pos:[-6,4],greet:'Selamat datang di Queue Town! Gerbangnya baru dipercantik, lentera dan umbul-umbulnya segar.',choices:[
+   {t:'Gerbangnya bagus, Pak.',r:'Terima kasih! Warga gotong royong kemarin. Malam hari lenteranya paling cantik.'},
+   {t:'Kota ini ada apa saja?',r:'Pasar, sekolah, taman, stasiun, sawah, sampai pantai. Keliling saja, semua dekat.'}]},
+ {name:'Sinta',zone:'Sungai',variant:'female-d',pos:[63,3],greet:'Hai! Lagi lihat sungai ya? Airnya jernih, kadang ikan kecil kelihatan dari jembatan.',choices:[
+   {t:'Jembatannya kokoh.',r:'Baru dicat tahun lalu. Sore-sore banyak yang foto di tengah jembatan.'},
+   {t:'Boleh mancing di sini?',r:'Boleh di tepian sana, asal jangan buang sampah ke sungai ya.'}]},
+ {name:'Raka',zone:'Alun-alun',variant:'male-a',pos:[7,9],greet:'Yo! Baru pertama ke alun-alun? Air mancurnya nyala terus, enak buat nongkrong.',choices:[
+   {t:'Tempat nongkrong favorit?',r:'Bangku dekat air mancur. Sore hari ramai anak muda, musiknya juga enak.'},
+   {t:'Aku mau keliling kota.',r:'Mulai dari jalan toko, terus ke pasar, terakhir pantai buat senja. Rute terbaik!'}]},
+];
+const BALASAN=['Haha, iya juga ya!','Wah, menarik. Cerita lagi dong.','Setuju banget!','Oh begitu ya? Baru tahu aku.','Santai saja, kota ini memang enak buat ngobrol.','Betul! Kemarin aku juga mikir begitu.','Nanti main ke sini lagi ya!','Hmm, boleh juga idenya.'];
+
+/* ---------- pemain ---------- */
+let player=null, playerVariant='female-a', started=false;
+const keys={}, joyVec={x:0,y:0}; let runTouch=false, emoteUntil=0;
+const cam={yaw:Math.PI,pitch:.62,dist:15,target:new THREE.Vector3(0,2,8)};
+const VARIANTS=[['female-a','👩 Perempuan A'],['female-d','👩‍🦱 Perempuan D'],['male-a','👨 Laki-laki A'],['worker','👷 Pekerja']];
+VARIANTS.forEach(([v,label])=>{
+  const b=document.createElement('button');b.textContent=label;b.dataset.v=v;
+  if(v===playerVariant)b.classList.add('on');
+  b.onclick=()=>{playerVariant=v;document.querySelectorAll('#pick button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));};
+  $('pick').appendChild(b);
+});
+async function spawnPlayer(variant,keepPos){
+  const pos=keepPos&&player?player.group.position.clone():new THREE.Vector3(0,0,10);
+  const rot=player?player.group.rotation.y:Math.PI;
+  if(player){scene.remove(player.group);removeLabel(player);}
+  player=await KarakterLowPoly.muat(variant,{tinggi:2.6});
+  player.group.position.copy(pos);player.group.rotation.y=rot;
+  player.isPlayer=true;player.displayName=myName||'Kamu';
+  scene.add(player.group);makeLabel(player,true);
+  cam.target.set(pos.x,2.2,pos.z);
+}
+$('playBtn').onclick=async()=>{
+  myName=($('nameInput').value.trim()||('Pemain'+Math.floor(100+Math.random()*900))).slice(0,20);
+  $('start').style.display='none';started=true;startMusic();connectNet();
+  if(!player||player.varian!==playerVariant)await spawnPlayer(playerVariant,true);
+  $('status').textContent='Selamat jalan-jalan! Dekati warga lalu tekan E.';
+  setTimeout(()=>$('status').style.display='none',4200);
+};
+$('charBtn').onclick=()=>{$('start').style.display='flex';};
+
+/* ---------- label nama + bubble chat (HTML diproyeksikan) ---------- */
+function makeLabel(k,isPlayer){
+  const tag=document.createElement('div');tag.className='nametag';
+  tag.textContent=(isPlayer?'⭐ ':'')+k.displayName;labels.appendChild(tag);k._tag=tag;
+  const bub=document.createElement('div');bub.className='bubble';bub.style.display='none';
+  labels.appendChild(bub);k._bubble=bub;k._bubbleUntil=0;
+}
+function removeLabel(k){if(k._tag)k._tag.remove();if(k._bubble)k._bubble.remove();}
+function say(k,text,ms){
+  if(!k||!k._bubble)return;
+  k._bubble.textContent=text;k._bubble.style.display='block';
+  k._bubbleUntil=performance.now()+(ms||3600);
+}
+const proj=new THREE.Vector3();
+function place(el,k,height){
+  proj.set(k.group.position.x,height,k.group.position.z).project(camera);
+  const behind=proj.z>1;
+  el.style.display=behind?'none':'';
+  if(behind)return;
+  el.style.left=((proj.x*.5+.5)*innerWidth)+'px';
+  el.style.top=((-proj.y*.5+.5)*innerHeight)+'px';
+}
+function updateLabels(){
+  const all=[player,...npcs.map(n=>n.k),...[...remotes.values()].map(r=>r.k)].filter(Boolean),now=performance.now();
+  all.forEach(k=>{
+    if(k._tag)place(k._tag,k,3.15);
+    if(k._bubble){
+      if(now>k._bubbleUntil)k._bubble.style.display='none';
+      else place(k._bubble,k,3.75);
+    }
+  });
+}
+
+/* ---------- NPC ---------- */
+const npcs=[];let talking=null;
+function patrol(npc){
+  if(talking===npc)return;
+  const a=Math.random()*Math.PI*2,r=2.5+Math.random()*5;
+  npc.k.jalanKe(npc.home[0]+Math.cos(a)*r,npc.home[1]+Math.sin(a)*r,{
+    selesai:()=>{npc.timer=setTimeout(()=>{if(talking!==npc&&Math.random()<.75)patrol(npc);else{npc.k.mainkan('idle');npc.timer=setTimeout(()=>patrol(npc),2500+Math.random()*3500);}},900+Math.random()*2600);}
+  });
+}
+Promise.all(NPC_DATA.map(async d=>{
+  const k=await KarakterLowPoly.muat(d.variant,{tinggi:2.6});
+  k.group.position.set(d.pos[0],0,d.pos[1]);
+  k.group.rotation.y=Math.random()*Math.PI*2;
+  k.displayName=d.name;scene.add(k.group);makeLabel(k,false);
+  const npc={...d,k,home:d.pos,timer:null};
+  npcs.push(npc);
+  setTimeout(()=>patrol(npc),Math.random()*2500);
+  return npc;
+})).then(async()=>{
+  await spawnPlayer(playerVariant,false);
+  $('status').textContent='Kota siap! Pilih karakter lalu mulai.';
+}).catch(e=>{$('status').textContent='Gagal memuat: '+(e&&e.message||e);console.error(e);});
+
+function nearestNpc(maxDist){
+  if(!player)return null;let best=null,bd=maxDist;
+  npcs.forEach(n=>{
+    const d=Math.hypot(n.k.group.position.x-player.group.position.x,n.k.group.position.z-player.group.position.z);
+    if(d<bd){bd=d;best=n;}
+  });
+  return best;
+}
+function faceEachOther(npc){
+  const p=player.group.position,n=npc.k.group.position;
+  npc.k.group.rotation.y=Math.atan2(p.x-n.x,p.z-n.z);
+  player.group.rotation.y=Math.atan2(n.x-p.x,n.z-p.z);
+}
+function showDialog(npc,text,choices){
+  $('dialog').style.display='block';
+  $('dlgName').textContent=npc.name+' • '+npc.zone;
+  $('dlgText').textContent=text;
+  const box=$('choices');box.innerHTML='';
+  (choices||[]).forEach(c=>{
+    const b=document.createElement('button');b.textContent=c.t;
+    b.onclick=()=>{
+      say(player,c.t,2600);faceEachOther(npc);
+      setTimeout(()=>{say(npc.k,c.r,4200);npc.k.mainkan('interact-right');
+        showDialog(npc,c.r,c.next||[{t:'Sampai jumpa!',r:'Sampai jumpa! Senang ngobrol denganmu.',end:true}]);},650);
+    };
+    box.appendChild(b);
+  });
+  const close=document.createElement('button');close.textContent='✕ Tutup';
+  close.onclick=endTalk;box.appendChild(close);
+  // pilihan penutup khusus
+  box.querySelectorAll('button').forEach((b,i)=>{
+    const c=(choices||[])[i];
+    if(c&&c.end)b.onclick=()=>{say(npc.k,c.r,3000);endTalk();};
+  });
+}
+function startTalk(npc){
+  if(!npc||talking)return;
+  talking=npc;clearTimeout(npc.timer);npc.k.berhenti();player.berhenti&&player.berhenti();
+  faceEachOther(npc);npc.k.mainkan('interact-right');
+  say(npc.k,npc.greet,4600);
+  showDialog(npc,npc.greet,npc.choices);
+}
+function endTalk(){
+  $('dialog').style.display='none';
+  if(talking){const n=talking;talking=null;n.timer=setTimeout(()=>patrol(n),1600);}
+}
+$('prompt').onclick=()=>startTalk(nearestNpc(4.2));
+
+/* ---------- chat bebas ---------- */
+$('chatbar').addEventListener('submit',e=>{
+  e.preventDefault();
+  const input=$('chatInput'),text=input.value.trim();if(!text||!player)return;
+  input.value='';say(player,text,4200);netSend({type:'chat',id:myId,name:myName,text});
+  const npc=nearestNpc(14);
+  if(npc)setTimeout(()=>{
+    if(talking&&talking!==npc)return;
+    const p=player.group.position,n=npc.k.group.position;
+    npc.k.group.rotation.y=Math.atan2(p.x-n.x,p.z-n.z);
+    say(npc.k,BALASAN[Math.floor(Math.random()*BALASAN.length)],3800);
+    npc.k.mainkan(Math.random()<.5?'interact-right':'emote-yes');
+  },750+Math.random()*500);
+  input.blur();
+});
+
+/* ---------- emote ---------- */
+document.querySelectorAll('#emotes button').forEach(b=>{
+  b.onclick=()=>{
+    if(!player)return;
+    player.tujuan=null;player.mainkan(b.dataset.emote);
+    emoteUntil=performance.now()+(b.dataset.emote==='sit'?2600:1500);myEmote=b.dataset.emote;myEmoteSeq++;broadcastState();
+    startMusic();
+  };
+});
+
+/* ---------- input gerak + kamera ---------- */
+addEventListener('keydown',e=>{
+  const tag=document.activeElement&&document.activeElement.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA')return;
+  keys[e.code]=true;startMusic();
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+  if(e.code==='KeyE'&&!talking)startTalk(nearestNpc(4.2));
+  if(e.code==='Escape'&&talking)endTalk();
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+let drag=null;const el=renderer.domElement;
+el.addEventListener('contextmenu',e=>e.preventDefault());
+el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY};startMusic();});
+el.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  cam.yaw-=(e.clientX-drag.x)*.005;
+  cam.pitch=Math.max(.18,Math.min(1.25,cam.pitch+(e.clientY-drag.y)*.004));
+  drag={x:e.clientX,y:e.clientY};
+});
+el.addEventListener('pointerup',()=>drag=null);
+el.addEventListener('wheel',e=>{e.preventDefault();cam.dist=Math.max(6,Math.min(34,cam.dist*(e.deltaY>0?1.1:.91)));},{passive:false});
+/* joystick sentuh */
+const joy=$('joy'),stick=$('stick');let joyId=null;
+function joyMove(e){
+  const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);
+  const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
+  joyVec.x=dx;joyVec.y=dy;
+  stick.style.transform=`translate(calc(-50% + ${dx*34}px),calc(-50% + ${dy*34}px))`;
+}
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e);startMusic();});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
+const joyEnd=e=>{if(e.pointerId!==joyId)return;joyId=null;joyVec.x=joyVec.y=0;stick.style.transform='translate(-50%,-50%)';};
+joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+$('runBtn').addEventListener('pointerdown',e=>{e.preventDefault();runTouch=true;$('runBtn').classList.add('on');});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('runBtn').addEventListener(ev,()=>{runTouch=false;$('runBtn').classList.remove('on');}));
+
+function movePlayer(dt){
+  if(!player||!started)return;
+  let ix=joyVec.x,iz=joyVec.y;
+  if(keys.KeyW||keys.ArrowUp)iz-=1;
+  if(keys.KeyS||keys.ArrowDown)iz+=1;
+  if(keys.KeyA||keys.ArrowLeft)ix-=1;
+  if(keys.KeyD||keys.ArrowRight)ix+=1;
+  const mag=Math.hypot(ix,iz);
+  if(mag<.08||talking){
+    if(performance.now()>emoteUntil&&player.saatIni!=='idle')player.mainkan('idle');
+    return;
+  }
+  ix/=Math.max(1,mag);iz/=Math.max(1,mag);
+  // arah relatif kamera: maju = menjauhi kamera
+  const sin=Math.sin(cam.yaw),cos=Math.cos(cam.yaw);
+  const wx=ix*cos-iz*sin, wz=-ix*sin-iz*cos;
+  const running=keys.ShiftLeft||keys.ShiftRight||runTouch;
+  const speed=running?8.2:4.4;
+  player.group.position.x=Math.max(-102,Math.min(102,player.group.position.x+wx*speed*dt));
+  player.group.position.z=Math.max(-102,Math.min(104,player.group.position.z+wz*speed*dt));
+  const targetRot=Math.atan2(wx,wz);
+  let beda=targetRot-player.group.rotation.y;
+  while(beda>Math.PI)beda-=Math.PI*2;while(beda<-Math.PI)beda+=Math.PI*2;
+  player.group.rotation.y+=beda*Math.min(1,12*dt);
+  emoteUntil=0;
+  player.mainkan(running?'sprint':'walk');
+}
+function updateCamera(dt){
+  if(!player)return;
+  const goal=new THREE.Vector3(player.group.position.x,2.3,player.group.position.z);
+  cam.target.lerp(goal,1-Math.pow(.0001,dt));
+  const sp=Math.sin(cam.pitch);
+  camera.position.set(
+    cam.target.x+cam.dist*sp*Math.sin(cam.yaw),
+    cam.target.y+cam.dist*Math.cos(cam.pitch),
+    cam.target.z+cam.dist*sp*Math.cos(cam.yaw));
+  camera.lookAt(cam.target);
+}
+
+/* ---------- waktu + musik prosedural ---------- */
+document.querySelectorAll('.timeBtn').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.timeBtn').forEach(x=>x.classList.toggle('on',x===b));
+  kota.setTimeOfDay(b.dataset.time);
+});
+let audio=null,musicOn=true,musicTimer=null,chordIdx=0;
+const CHORDS=[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]];
+function playChord(){
+  if(!audio||!musicOn)return;
+  const t=audio.currentTime,notes=CHORDS[chordIdx++%CHORDS.length];
+  notes.forEach((f,i)=>{
+    const o=audio.createOscillator(),g=audio.createGain();
+    o.type=i?'sine':'triangle';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t+i*.16);
+    g.gain.linearRampToValueAtTime(.045,t+i*.16+.25);
+    g.gain.exponentialRampToValueAtTime(.0001,t+3.4);
+    o.connect(g).connect(audio.destination);o.start(t+i*.16);o.stop(t+3.6);
+  });
+  const lead=audio.createOscillator(),lg=audio.createGain();
+  lead.type='sine';lead.frequency.value=notes[2]*2;
+  lg.gain.setValueAtTime(0,t+1.1);lg.gain.linearRampToValueAtTime(.025,t+1.35);
+  lg.gain.exponentialRampToValueAtTime(.0001,t+3.2);
+  lead.connect(lg).connect(audio.destination);lead.start(t+1.1);lead.stop(t+3.4);
+}
+function startMusic(){
+  if(!musicOn)return;
+  if(!audio){try{audio=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}}
+  if(audio.state==='suspended')audio.resume();
+  if(!musicTimer){playChord();musicTimer=setInterval(playChord,3400);}
+}
+$('musicBtn').onclick=()=>{
+  musicOn=!musicOn;
+  $('musicBtn').textContent=musicOn?'🎵 Musik ON':'🔇 Musik OFF';
+  $('musicBtn').classList.toggle('on',musicOn);
+  if(musicOn)startMusic();
+  else if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+};
+
+
+/* ---------- MULTIPLAYER ONLINE ----------
+   Mode bawaan: broker MQTT publik lewat WebSocket (tanpa daftar akun),
+   topik queue-town-avatar-v1 — semua yang membuka halaman ini bertemu
+   di kota yang sama. Relay publik: siapa pun bisa masuk, jangan kirim
+   data pribadi. Alternatif server sendiri: ?server=ws://host:3001
+   (jalankan server-avatar.js). NPC tetap lokal di tiap pemain. */
+const myId='p'+Math.random().toString(36).slice(2,10);
+let myName='', myEmote=null, myEmoteSeq=0, netWs=null, netMode='mqtt', brokerIdx=0;
+const remotes=new Map();
+const TOPIC='queue-town-avatar-v1';
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+function onlineLabel(){
+  $('onlineBtn').textContent=netWs&&netWs.readyState===1
+    ? '🌐 Online • '+(remotes.size+1)+' pemain' : '🌐 Online: menyambung…';
+}
+function netSend(obj){
+  if(!netWs||netWs.readyState!==1)return;
+  const text=JSON.stringify(obj);
+  if(netMode==='ws')netWs.send(text);
+  else netWs.send(mqttPublish(TOPIC,text));
+}
+function broadcastState(){
+  if(!player||!started)return;
+  netSend({type:'state',id:myId,name:myName,variant:player.varian||playerVariant,
+    x:+player.group.position.x.toFixed(2),z:+player.group.position.z.toFixed(2),
+    rot:+player.group.rotation.y.toFixed(2),anim:player.saatIni||'idle',
+    emote:myEmote,emoteSeq:myEmoteSeq});
+}
+setInterval(()=>{broadcastState();onlineLabel();
+  const now=Date.now();
+  remotes.forEach((r,id)=>{if(now-r.last>7000)removeRemote(id);});
+},160);
+addEventListener('beforeunload',()=>netSend({type:'bye',id:myId}));
+async function ensureRemote(msg){
+  let r=remotes.get(msg.id);
+  if(r)return r;
+  r={spawning:true,last:Date.now(),target:{x:msg.x,z:msg.z,rot:msg.rot},anim:'idle',emoteSeq:0};
+  remotes.set(msg.id,r);
+  try{
+    const k=await KarakterLowPoly.muat(msg.variant||'female-a',{tinggi:2.6});
+    if(!remotes.has(msg.id)){return null;}
+    k.group.position.set(msg.x,0,msg.z);k.group.rotation.y=msg.rot||0;
+    k.displayName=(msg.name||'Pemain').slice(0,20);
+    scene.add(k.group);makeLabel(k,false);
+    r.k=k;r.spawning=false;
+  }catch(e){remotes.delete(msg.id);return null;}
+  onlineLabel();return r;
+}
+function removeRemote(id){
+  const r=remotes.get(id);if(!r)return;
+  if(r.k){scene.remove(r.k.group);removeLabel(r.k);}
+  remotes.delete(id);onlineLabel();
+}
+async function handleNet(msg){
+  if(!msg||msg.id===myId)return;
+  if(msg.type==='bye'){removeRemote(msg.id);return;}
+  if(msg.type==='state'){
+    const r=await ensureRemote(msg);if(!r)return;
+    r.last=Date.now();r.target={x:msg.x,z:msg.z,rot:msg.rot};
+    if(r.k){
+      if(msg.name&&r.k.displayName!==msg.name){r.k.displayName=String(msg.name).slice(0,20);if(r.k._tag)r.k._tag.textContent=r.k.displayName;}
+      if(msg.emote&&msg.emoteSeq!==r.emoteSeq){r.emoteSeq=msg.emoteSeq;r.k.mainkan(msg.emote);}
+      else if(msg.anim&&msg.anim!==r.anim){r.anim=msg.anim;r.k.mainkan(msg.anim);}
+    }
+  }else if(msg.type==='chat'){
+    const r=remotes.get(msg.id);
+    if(r&&r.k)say(r.k,String(msg.text||'').slice(0,120),4600);
+  }
+}
+function connectNet(){
+  if(netWs&&(netWs.readyState===0||netWs.readyState===1))return;
+  const params=new URLSearchParams(location.search);
+  const server=params.get('server');
+  if(server){netMode='ws';openWs(server);return;}
+  netMode='mqtt';openMqtt();
+}
+function openWs(url){
+  try{netWs=new WebSocket(url);}catch(e){return;}
+  netWs.onopen=()=>{onlineLabel();broadcastState();};
+  netWs.onmessage=e=>{try{handleNet(JSON.parse(e.data));}catch(_){}};
+  netWs.onclose=()=>{netWs=null;onlineLabel();setTimeout(connectNet,3000);};
+  netWs.onerror=()=>{try{netWs.close();}catch(_){}};
+}
+/* klien MQTT 3.1.1 minimal di atas WebSocket (CONNECT/SUBSCRIBE/PUBLISH QoS0) */
+function mqttLen(n){const o=[];do{let b=n%128;n=Math.floor(n/128);if(n>0)b|=128;o.push(b);}while(n>0);return o;}
+function mqttStr(s){const b=new TextEncoder().encode(s);return [b.length>>8,b.length&255,...b];}
+function mqttPacket(type,payload){return new Uint8Array([type,...mqttLen(payload.length),...payload]);}
+function mqttPublish(topic,text){return mqttPacket(0x30,[...mqttStr(topic),...new TextEncoder().encode(text)]);}
+function openMqtt(){
+  const url=BROKERS[brokerIdx%BROKERS.length];
+  try{netWs=new WebSocket(url,'mqtt');}catch(e){brokerIdx++;setTimeout(openMqtt,2000);return;}
+  netWs.binaryType='arraybuffer';
+  let ping=null;
+  netWs.onopen=()=>{
+    const vh=[...mqttStr('MQTT'),4,2,0,60];
+    netWs.send(mqttPacket(0x10,[...vh,...mqttStr('qt-'+myId)]));
+  };
+  netWs.onmessage=e=>{
+    const d=new Uint8Array(e.data);if(!d.length)return;
+    const type=d[0]>>4;
+    if(type===2){ // CONNACK -> subscribe
+      netWs.send(mqttPacket(0x82,[0,1,...mqttStr(TOPIC),0]));
+      onlineLabel();broadcastState();
+      ping=setInterval(()=>{if(netWs&&netWs.readyState===1)netWs.send(new Uint8Array([0xc0,0]));},25000);
+    }else if(type===3){ // PUBLISH masuk
+      let i=1;while(d[i]&128)i++;i++;
+      const tl=(d[i]<<8)|d[i+1];i+=2+tl;
+      try{handleNet(JSON.parse(new TextDecoder().decode(d.slice(i))));}catch(_){}
+    }
+  };
+  netWs.onclose=()=>{clearInterval(ping);netWs=null;brokerIdx++;onlineLabel();setTimeout(connectNet,3000);};
+  netWs.onerror=()=>{try{netWs.close();}catch(_){}};
+}
+$('onlineBtn').onclick=()=>{if(!netWs)connectNet();};
+function updateRemotes(dt){
+  remotes.forEach(r=>{
+    if(!r.k)return;
+    const g=r.k.group.position,k=1-Math.pow(.000001,dt);
+    g.x+=(r.target.x-g.x)*k;g.z+=(r.target.z-g.z)*k;
+    let beda=r.target.rot-r.k.group.rotation.y;
+    while(beda>Math.PI)beda-=Math.PI*2;while(beda<-Math.PI)beda+=Math.PI*2;
+    r.k.group.rotation.y+=beda*k;
+    r.k.update(dt);
+  });
+}
+
+function resize(){
+  renderer.setSize(innerWidth,innerHeight,false);
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize);resize();
+
+let last=performance.now();
+function frame(t){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,(t-last)/1000);last=t;const now=t/1000;
+  movePlayer(dt);
+  if(player)player.update(dt);
+  npcs.forEach(n=>n.k.update(dt));
+  updateRemotes(dt);
+  updateCamera(dt);
+  kota.update(dt,now);fx.update(dt,now,null);
+  const near=started&&!talking?nearestNpc(4.2):null;
+  $('prompt').style.display=near?'block':'none';
+  if(near)$('prompt').textContent='💬 Ngobrol dengan '+near.name+' (E)';
+  renderer.render(scene,camera);
+  updateLabels();
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body></html>

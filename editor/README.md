@@ -201,6 +201,16 @@ NPC. Buka **http://localhost:3000/editor/avatar** (atau file
   atas karakter; NPC terdekat membalas. Emote: melambai, mengangguk,
   menggeleng, lompat, duduk. Mode siang/sore/malam + musik latar
   prosedural (tombol on/off, mulai setelah klik pertama).
+- **Demo Aset CC0**: model paket baru tersebar di kota sebagai demo
+  bahan animasi — gedung & mobil City Builder Bits di Jalan Toko,
+  warung Restaurant Bits di barat Pasar, furnitur Furniture Bits dekat
+  Pos Ronda, pohon/batu/tenda Nature Kit di Taman-Sungai-Bukit-Pantai.
+  Efek `editor/effects/`: awan, air kartun sungai/kolam, api unggun,
+  asap cerobong, tombol cuaca cerah/hujan/salju. Panel "Demo Aset"
+  bisa disembunyikan; katalog lengkap model di
+  **http://localhost:3000/editor/aset**. Sumber + lisensi CC0 tiap
+  paket ada di `editor/models/packs/README.md` (72 model tersimpan,
+  total ±1,9 MB).
 
 ### Multiplayer online — semua orang bisa join
 

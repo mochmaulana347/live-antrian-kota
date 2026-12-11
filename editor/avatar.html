@@ -39,6 +39,11 @@ button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#2a1d
 #pick button{padding:14px 8px}
 #playBtn{background:var(--acc);color:#2a1d00;border:0;font-size:17px;padding:13px 28px;border-radius:999px}
 #status{position:fixed;top:76px;left:10px;background:rgba(10,25,30,.78);padding:7px 11px;border-radius:9px;z-index:16}
+#demoPanel{position:fixed;left:10px;bottom:118px;width:238px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;z-index:17;font-size:12.5px}
+#demoPanel b{color:var(--acc)}#demoPanel ul{margin:6px 0;padding-left:17px}#demoPanel p{margin:4px 0;opacity:.88}
+#demoPanel a{color:var(--acc);font-weight:700}
+@media(min-width:701px){#hint{left:258px}}
+@media(max-width:700px){#demoPanel{display:none;bottom:150px;width:210px}}
 @media(pointer:coarse){#joy,#runBtn{display:block}#hint{display:none}#emotes{bottom:232px}#dialog{bottom:238px}}
 @media(max-width:700px){#title span{display:none}.timeBtn{padding:7px 8px}#status{top:118px}}
 </style></head><body>
@@ -50,10 +55,27 @@ button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#2a1d
   <button class="timeBtn" data-time="sore">🌇 Sore</button>
   <button class="timeBtn" data-time="malam">🌙 Malam</button>
   <button id="musicBtn" class="on">🎵 Musik ON</button>
+  <button class="weatherBtn on" data-weather="cerah">☀️ Cerah</button>
+  <button class="weatherBtn" data-weather="hujan">🌧️ Hujan</button>
+  <button class="weatherBtn" data-weather="salju">❄️ Salju</button>
+  <button id="demoBtn" class="on">🧰 Demo Aset</button>
   <button id="charBtn">🧍 Ganti karakter</button>
   <button id="onlineBtn">🌐 Online: …</button>
 </div>
 <div id="status">Memuat kota dan warga…</div>
+<aside id="demoPanel">
+  <b>🧰 Demo Aset CC0</b>
+  <p>Model baru tersebar di kota, siap bahan animasi:</p>
+  <ul>
+    <li>🏙️ City Builder Bits — gedung &amp; mobil di Jalan Toko</li>
+    <li>🍜 Restaurant Bits — warung di barat Pasar</li>
+    <li>🛋️ Furniture Bits — ruang santai dekat Pos Ronda</li>
+    <li>🌳 Nature Kit — pohon, batu, tenda &amp; api unggun di Taman</li>
+  </ul>
+  <p>Efek: awan, air kartun, api, asap cerobong, cuaca cerah/hujan/salju.</p>
+  <p id="demoStatus">Memuat model demo…</p>
+  <p><a href="aset.html">Buka katalog aset →</a></p>
+</aside>
 <div id="hint">WASD / panah = jalan • Shift = lari • seret mouse = putar kamera • roda = zoom • E = ngobrol</div>
 <button id="prompt">💬 Ngobrol (E)</button>
 <div id="emotes">
@@ -96,6 +118,157 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(55,1,.1,900);
 const kota=KotaLuas.buildKotaLuas(scene,{characters:false});
 const fx=new TownAssets.Effects(scene); fx.setGate(kota.gate);
+
+/* ---------- DEMO ASET CC0 (bahan Tyrbo): model KayKit + Nature Kit ----------
+   Tersebar sebagai demo yang kelihatan: gedung City Builder di Jalan Toko,
+   warung Restaurant di barat Pasar, furnitur dekat Pos Ronda, pohon/batu/
+   tenda Nature di Taman-Sungai-Bukit-Pantai. Efek editor/effects/: awan,
+   air kartun, api unggun, asap cerobong, cuaca cerah/hujan/salju.
+   Model statis di-clone dari cache (geometri/material berbagi), skala
+   dinormalkan dari bounding box supaya pas dengan kota. */
+const demoFx=[];let cuacaFx=null,langitFx=null,efekModul=null;
+const demoStatusEl=$('demoStatus');
+$('demoBtn').onclick=()=>{
+  const p=$('demoPanel'),tampil=p.style.display!=='none';
+  p.style.display=tampil?'none':'block';
+  $('demoBtn').classList.toggle('on',!tampil);
+};
+function setCuaca(mode){
+  document.querySelectorAll('.weatherBtn').forEach(x=>x.classList.toggle('on',x.dataset.weather===mode));
+  if(cuacaFx){cuacaFx.dispose();cuacaFx=null;}
+  if(!efekModul||mode==='cerah')return;
+  cuacaFx=mode==='hujan'
+    ?new efekModul.Hujan(scene,{jumlah:1500,area:64})
+    :new efekModul.Salju(scene,{jumlah:1200,area:72});
+}
+document.querySelectorAll('.weatherBtn').forEach(b=>b.onclick=()=>setCuaca(b.dataset.weather));
+Promise.all([
+  import('./effects/langit.js'),import('./effects/air.js'),
+  import('./effects/api.js'),import('./effects/asap.js'),
+  import('./effects/hujan.js'),import('./effects/salju.js'),
+]).then(([langit,air,api,asap,hujan,salju])=>{
+  efekModul={Hujan:hujan.Hujan,Salju:salju.Salju};
+  // Kubah gradien dimatikan (kota sudah punya kubah langit + matahari/bintang),
+  // yang dipakai awan kartunnya; warna() tetap dipanggil saat ganti waktu.
+  langitFx=new langit.Langit(scene,{awan:16});
+  langitFx.kubah.visible=false;demoFx.push(langitFx);
+  // Air kartun di sungai + kolam taman, sedikit di atas air bawaan kota.
+  demoFx.push(new air.Air(scene,{lebar:9.6,panjang:172,posisi:new THREE.Vector3(69,.16,-6)}));
+  const kolam=new air.Air(scene,{lebar:15,panjang:10.5,posisi:new THREE.Vector3(46,.17,15)});
+  kolam.mesh.scale.set(1,.85,1);demoFx.push(kolam);
+  // Api unggun taman (di atas campfire_logs Nature) + asapnya.
+  demoFx.push(new api.Api(scene,{posisi:new THREE.Vector3(36,.35,22),skala:1.15}));
+  demoFx.push(new asap.Asap(scene,{posisi:new THREE.Vector3(36,1.4,22),skala:.55,jumlah:16}));
+  // Asap cerobong rumah perumahan + warung pasar.
+  demoFx.push(new asap.Asap(scene,{posisi:new THREE.Vector3(-52,5.6,-34),skala:.85}));
+  demoFx.push(new asap.Asap(scene,{posisi:new THREE.Vector3(-49,3.4,31),skala:.6,jumlah:16}));
+}).catch(e=>{console.warn('Efek demo gagal dimuat',e);});
+
+const demoLoader=new THREE.GLTFLoader(),demoCache=new Map();
+let demoDimuat=0,demoTotal=0;
+function muatDemo(url){
+  if(!demoCache.has(url))demoCache.set(url,new Promise((resolve,reject)=>{
+    demoLoader.load(url,g=>resolve(g.scene),undefined,reject);
+  }));
+  return demoCache.get(url);
+}
+/* taruh('city','building_A_withoutBase',x,z,{h:10,rot:1.57}) — h = tinggi
+   target, w = lebar tapak target (untuk karpet/perahu), y = alas. */
+function taruh(pack,berkas,x,z,opsi){
+  opsi=opsi||{};demoTotal++;
+  muatDemo('models/packs/'+pack+'/'+berkas+'.glb').then(tpl=>{
+    const obj=tpl.clone(true);
+    const kotak=new THREE.Box3().setFromObject(obj);
+    const ukuran=kotak.getSize(new THREE.Vector3());
+    const tengah=kotak.getCenter(new THREE.Vector3());
+    const skala=opsi.w?opsi.w/Math.max(ukuran.x,ukuran.z,.001)
+      :(opsi.h||2)/Math.max(ukuran.y,.001);
+    obj.scale.setScalar(skala);
+    obj.position.set(-tengah.x*skala,-kotak.min.y*skala,-tengah.z*skala);
+    obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    const grup=new THREE.Group();
+    grup.position.set(x,opsi.y||0,z);grup.rotation.y=opsi.rot||0;
+    grup.add(obj);scene.add(grup);
+    demoDimuat++;
+    demoStatusEl.textContent='Model demo tampil: '+demoDimuat+'/'+demoTotal+' (72 model CC0 tersimpan, katalog di aset.html)';
+  }).catch(e=>{console.warn('Model demo gagal',pack,berkas,e);});
+}
+// City Builder: gedung di belakang deretan toko, mobil parkir, lampu jalan.
+taruh('city','building_A_withoutBase',-14.5,30,{h:10,rot:Math.PI/2});
+taruh('city','building_C_withoutBase',-14.5,44,{h:13,rot:Math.PI/2});
+taruh('city','building_E_withoutBase',-14.5,58,{h:11,rot:Math.PI/2});
+taruh('city','building_B_withoutBase',14.5,34,{h:10,rot:-Math.PI/2});
+taruh('city','building_D_withoutBase',14.5,48,{h:13,rot:-Math.PI/2});
+taruh('city','building_F_withoutBase',14.5,62,{h:11,rot:-Math.PI/2});
+taruh('city','building_G_withoutBase',-17,-19,{h:14,rot:.6});
+taruh('city','building_H_withoutBase',17.5,-21,{h:14,rot:-.6});
+taruh('city','watertower',58,-54,{h:13});
+taruh('city','car_taxi',4.9,33,{h:1.7});
+taruh('city','car_sedan',-4.9,49,{h:1.7,rot:Math.PI});
+taruh('city','car_hatchback',4.9,57,{h:1.7});
+[[-4.6,24],[4.6,40],[-4.6,56]].forEach(([x,z])=>taruh('city','streetlight',x,z,{h:4.6,rot:x<0?Math.PI/2:-Math.PI/2}));
+taruh('city','trafficlight_A',5.4,20.5,{h:4.2,rot:-.8});
+taruh('city','bench',6.2,13.5,{h:.95,rot:-1.2});
+taruh('city','bench',-6.2,-8.5,{h:.95,rot:1.2});
+taruh('city','box_A',5.5,29.5,{h:.95});
+taruh('city','box_A',-5.5,43.5,{h:.95,rot:.7});
+taruh('city','firehydrant',5.1,24.5,{h:.85});
+[[-5.6,36],[5.6,52],[-12,12],[12,-13]].forEach(([x,z])=>taruh('city','bush',x,z,{h:1.15}));
+// Restaurant: warung demo di barat Pasar (di luar lantai pasar & jalan).
+taruh('restaurant','kitchencounter_straight_A_decorated',-49,33,{h:2.2,rot:Math.PI});
+taruh('restaurant','kitchencounter_straight_B',-45.6,33,{h:1.25,rot:Math.PI});
+taruh('restaurant','fridge_A_decorated',-52.4,33.4,{h:2.4,rot:Math.PI});
+taruh('restaurant','oven',-52.2,36.6,{h:1.7,rot:Math.PI/2});
+taruh('restaurant','menu',-47.2,31.2,{h:1.35,rot:.3});
+taruh('restaurant','pot_A_stew',-49,33,{h:.55,y:1.28});
+taruh('restaurant','jar_A_large',-45.6,33,{h:.6,y:1.28});
+taruh('restaurant','table_round_A',-46.5,37.5,{h:1.05});
+taruh('restaurant','table_round_B',-42.5,38.5,{h:1.05});
+taruh('restaurant','chair_A',-48.1,37.5,{h:1.25,rot:Math.PI/2});
+taruh('restaurant','chair_B',-44.9,37.5,{h:1.25,rot:-Math.PI/2});
+taruh('restaurant','chair_stool',-42.5,36.7,{h:.95,rot:Math.PI});
+taruh('restaurant','food_burger',-46.5,37.5,{h:.32,y:1.08});
+taruh('restaurant','plate',-42.5,38.5,{h:.14,y:1.08});
+[['crate_tomatoes',-53.5],['crate_carrots',-51.3],['crate_buns',-49.1],['crate_cheese',-46.9]]
+  .forEach(([b,x])=>taruh('restaurant',b,x,29.6,{h:.95,rot:.15}));
+// Furniture: ruang santai demo dekat Pos Ronda perumahan.
+taruh('furniture','rug_oval_A',-27,-20.8,{w:5.2});
+taruh('furniture','couch',-27,-22.6,{h:1.55});
+taruh('furniture','armchair',-24.6,-20.6,{h:1.55,rot:-.8});
+taruh('furniture','table_low',-27,-20.8,{h:.75});
+taruh('furniture','book_set',-27,-20.8,{h:.35,y:.78});
+taruh('furniture','lamp_standing',-29.4,-22.8,{h:2.7});
+taruh('furniture','shelf_B_large_decorated',-30.2,-19.6,{h:2.6,rot:Math.PI/2});
+taruh('furniture','cabinet_medium_decorated',-23.8,-23.4,{h:1.9,rot:-.4});
+taruh('furniture','cactus_medium_A',-24.2,-18.6,{h:1.5});
+taruh('furniture','chair_A_wood',-29.2,-19.2,{h:1.3,rot:.9});
+taruh('furniture','bed_single_A',-33.5,-25.5,{h:1.25,rot:.25});
+taruh('furniture','table_medium',-30.5,-25.8,{h:1.05});
+taruh('furniture','lamp_table',-30.5,-25.8,{h:.75,y:1.08});
+// Nature: pohon/batu/bunga di Taman, Sungai, Bukit, Pantai, Alun-alun.
+taruh('nature','tree_oak',32,28.5,{h:7.5});
+taruh('nature','tree_default',57,28,{h:6.5});
+taruh('nature','tree_pineRoundA',58.5,5,{h:7});
+taruh('nature','tree_pineTallA',-58,-47,{h:8});
+taruh('nature','tree_palm',21,77,{h:7,rot:.5});
+taruh('nature','tree_palm',41,79,{h:6.2,rot:-.4});
+taruh('nature','tent_detailedOpen',30,19.5,{h:2.7,rot:.85});
+taruh('nature','campfire_logs',36,22,{h:.75});
+taruh('nature','campfire_stones',36,22,{w:2.3});
+taruh('nature','log_stack',34.2,23.6,{h:1.1,rot:.6});
+taruh('nature','canoe',66.5,34,{w:4.6,rot:.45,y:.18});
+taruh('nature','bridge_wood',-38,58.5,{w:7.5,rot:Math.PI/2});
+[[62,8,1.7],[76,-18,1.9],[62,-28,1.5],[76.5,12,1.4],[-55,-52,1.8]]
+  .forEach(([x,z,h],i)=>taruh('nature',i%2?'stone_largeA':'rock_largeA',x,z,{h,rot:i*1.3}));
+taruh('nature','rock_smallA',60.5,20,{h:.9});
+taruh('nature','mushroom_redGroup',-56,-44,{h:1});
+[[36,10],[52,24],[38,26]].forEach(([x,z])=>taruh('nature','plant_bush',x,z,{h:1.2}));
+taruh('nature','plant_bushLarge',54,10,{h:1.7});
+[['flower_redA',40,8],['flower_yellowA',52,8.5],['flower_purpleA',41,23.5],
+ ['flower_redA',-13.5,3],['flower_yellowA',13.5,2],['flower_purpleA',-10,-12.5]]
+  .forEach(([b,x,z])=>taruh('nature',b,x,z,{h:.85}));
+[[34,14],[55,18],[-15,-3],[15,7]].forEach(([x,z])=>taruh('nature','grass_large',x,z,{h:.8}));
+[[-29,-26.8],[-25,-26.8]].forEach(([x,z])=>taruh('nature','fence_simple',x,z,{w:3.9}));
 
 /* ---------- data NPC: nama, zona, posisi, patroli, dialog bercabang ---------- */
 const NPC_DATA=[
@@ -378,9 +551,11 @@ function updateCamera(dt){
 }
 
 /* ---------- waktu + musik prosedural ---------- */
+const WARNA_LANGIT={siang:[0x3f8fd2,0xcfeaf7],sore:[0x7a5a9e,0xf7b267],malam:[0x0d1b33,0x33506e]};
 document.querySelectorAll('.timeBtn').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.timeBtn').forEach(x=>x.classList.toggle('on',x===b));
   kota.setTimeOfDay(b.dataset.time);
+  if(langitFx)langitFx.warna(...WARNA_LANGIT[b.dataset.time]);
 });
 let audio=null,musicOn=true,musicTimer=null,chordIdx=0;
 const CHORDS=[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]];
@@ -558,6 +733,8 @@ function frame(t){
   updateRemotes(dt);
   updateCamera(dt);
   kota.update(dt,now);fx.update(dt,now,null);
+  demoFx.forEach(e=>e.update(dt,camera));
+  if(cuacaFx)cuacaFx.update(dt,camera);
   const near=started&&!talking?nearestNpc(4.2):null;
   $('prompt').style.display=near?'block':'none';
   if(near)$('prompt').textContent='💬 Ngobrol dengan '+near.name+' (E)';

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Katalog Aset CC0 — Kota Luas</title>
+<style>
+:root{color-scheme:dark;--bg:#12262e;--panel:#1a333d;--ink:#f4f1ea;--acc:#ffcf3f;--line:#33505a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:17px;margin:0 8px 0 0}
+button{font:inherit;font-size:13px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:#12262e;color:var(--ink);padding:0 10px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--acc)}
+button.on{background:var(--acc);color:#2a1d00;border:0}
+main{flex:1;display:flex;min-height:0}
+#panel{width:290px;flex:none;background:var(--panel);border-right:1px solid var(--line);padding:10px;overflow:auto}
+#panel h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin:14px 0 6px}
+#panel h2:first-child{margin-top:0}
+#panel p{opacity:.8;font-size:12.5px;margin:4px 0 8px}
+.pack{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px}
+.pack b{font-size:13.5px}
+.pack small{display:block;opacity:.75;margin:2px 0 6px}
+.models{display:flex;flex-wrap:wrap;gap:5px}
+.models button{font-size:12px;min-height:30px;padding:0 8px;font-weight:500}
+#view{flex:1;position:relative;min-width:0}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#status{position:absolute;left:10px;top:10px;background:rgba(10,25,30,.85);padding:8px 13px;border-radius:10px;pointer-events:none;max-width:92%}
+#hintbar{position:absolute;left:10px;bottom:10px;background:rgba(10,25,30,.85);padding:7px 11px;border-radius:9px;font-size:12.5px;pointer-events:none;max-width:92%}
+.efek{display:flex;flex-wrap:wrap;gap:5px}
+@media(max-width:820px){#panel{width:210px}}
+</style></head><body>
+<header>
+  <h1>🧰 Katalog Aset CC0 — Kota Luas</h1>
+  <a href="kota.html"><button>🏙️ Map kota</button></a>
+  <a href="avatar.html"><button>🧍 Game avatar</button></a>
+  <a href="karakter.html"><button>🎭 Karakter</button></a>
+</header>
+<main>
+  <aside id="panel">
+    <h2>Paket model (CC0)</h2>
+    <div id="packs"><p>Memuat daftar model…</p></div>
+    <h2>Efek</h2>
+    <div class="efek" id="efekBtns"></div>
+    <p>Efek modul ES di <code>editor/effects/</code>: hujan, api, air, langit, salju, asap. Klik untuk nyala/mati di pratinjau.</p>
+    <h2>Catatan animasi</h2>
+    <p>Universal Animation Library Quaternius (253 animasi, CC0) rig-nya tidak cocok dengan karakter Kenney kita, jadi dicatat saja di <code>models/packs/README.md</code>, tidak dipasang paksa.</p>
+  </aside>
+  <section id="view">
+    <div id="status">Memuat…</div>
+    <div id="hintbar">Klik nama model = pratinjau berputar • seret = putar kamera • roda mouse = zoom</div>
+  </section>
+</main>
+<script>
+  document.write('<script src="' + (location.protocol.indexOf('http') === 0 ? '/three.min.js' : '../public/three.min.js') + '"><\/script>');
+</script>
+<script src="GLTFLoader.js"></script>
+<script type="module">
+const statusEl = document.getElementById('status');
+const view = document.getElementById('view');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fd3e8);
+scene.fog = new THREE.Fog(0x9fd3e8, 60, 220);
+const camera = new THREE.PerspectiveCamera(45, 1, .1, 600);
+let sudut = .7, jarak = 14, tinggi = 6;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+view.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x5a7a5a, .95));
+const matahari = new THREE.DirectionalLight(0xfff2d8, .9);
+matahari.position.set(18, 30, 12); scene.add(matahari);
+const tanah = new THREE.Mesh(new THREE.CircleGeometry(30, 40),
+  new THREE.MeshLambertMaterial({ color: 0x77b06a }));
+tanah.rotation.x = -Math.PI / 2; scene.add(tanah);
+const alas = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.9, .35, 28),
+  new THREE.MeshLambertMaterial({ color: 0xe8ddc8 }));
+alas.position.y = .17; scene.add(alas);
+
+let modelAktif = null, putarOtomatis = true;
+const loader = new THREE.GLTFLoader();
+function tampilkanModel(pack, berkas, nama) {
+  statusEl.textContent = 'Memuat ' + nama + '…';
+  loader.load('models/packs/' + pack + '/' + berkas, gltf => {
+    if (modelAktif) { scene.remove(modelAktif); }
+    const obj = gltf.scene;
+    const kotak = new THREE.Box3().setFromObject(obj);
+    const ukuran = kotak.getSize(new THREE.Vector3());
+    const tengah = kotak.getCenter(new THREE.Vector3());
+    const skala = 4.2 / Math.max(ukuran.x, ukuran.y, ukuran.z, .001);
+    obj.scale.setScalar(skala);
+    obj.position.set(-tengah.x * skala, .35 - kotak.min.y * skala, -tengah.z * skala);
+    const bungkus = new THREE.Group();
+    bungkus.add(obj); scene.add(bungkus);
+    modelAktif = bungkus;
+    jarak = Math.max(8, Math.max(ukuran.x, ukuran.z) * skala * 2.4);
+    statusEl.textContent = nama + ' — ' + pack + ' (CC0)';
+  }, undefined, () => { statusEl.textContent = 'Gagal memuat ' + nama; });
+}
+
+const EFEK = [
+  ['hujan', '🌧️ Hujan', async () => { const m = await import('./effects/hujan.js'); return new m.Hujan(scene, { jumlah: 1200, area: 46 }); }],
+  ['api', '🔥 Api', async () => { const m = await import('./effects/api.js'); return new m.Api(scene, { posisi: new THREE.Vector3(3.4, .1, 2.2), skala: 1.2 }); }],
+  ['air', '💧 Air', async () => { const m = await import('./effects/air.js'); return new m.Air(scene, { lebar: 26, panjang: 10, posisi: new THREE.Vector3(0, .06, -9) }); }],
+  ['langit', '☁️ Langit', async () => { const m = await import('./effects/langit.js'); return new m.Langit(scene, {}); }],
+  ['salju', '❄️ Salju', async () => { const m = await import('./effects/salju.js'); return new m.Salju(scene, { jumlah: 900, area: 50 }); }],
+  ['asap', '💨 Asap', async () => { const m = await import('./effects/asap.js'); return new m.Asap(scene, { posisi: new THREE.Vector3(-3.6, .2, 2.4) }); }],
+];
+const efekAktif = {};
+const efekBtns = document.getElementById('efekBtns');
+for (const [id, label, buat] of EFEK) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = async () => {
+    if (efekAktif[id]) { efekAktif[id].dispose(); delete efekAktif[id]; b.classList.remove('on'); }
+    else { efekAktif[id] = await buat(); b.classList.add('on'); }
+  };
+  efekBtns.appendChild(b);
+}
+
+fetch('models/packs/manifest.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(manifest => {
+  const wadah = document.getElementById('packs');
+  wadah.innerHTML = '';
+  let pertama = null;
+  for (const pack of manifest.packs) {
+    const div = document.createElement('div');
+    div.className = 'pack';
+    div.innerHTML = '<b></b><small></small><div class="models"></div>';
+    div.querySelector('b').textContent = pack.nama;
+    div.querySelector('small').textContent = pack.pembuat + ' • ' + pack.models.length + ' model tersimpan • CC0';
+    const daftar = div.querySelector('.models');
+    for (const m of pack.models) {
+      const b = document.createElement('button');
+      b.textContent = m.nama;
+      b.onclick = () => tampilkanModel(pack.folder, m.berkas, m.nama);
+      daftar.appendChild(b);
+      if (!pertama) pertama = [pack.folder, m.berkas, m.nama];
+    }
+    wadah.appendChild(div);
+  }
+  if (pertama) tampilkanModel(...pertama);
+  else statusEl.textContent = 'Belum ada model tersimpan.';
+}).catch(() => {
+  document.getElementById('packs').innerHTML =
+    '<p>Daftar model (manifest.json) belum tersedia. Paket yang direncanakan: City Builder Bits, Restaurant Bits, Furniture Bits (KayKit) dan Nature Kit (Kenney), semua CC0 — lihat models/packs/README.md.</p>';
+  statusEl.textContent = 'Pratinjau efek siap — klik tombol efek di kiri.';
+});
+
+let seret = null;
+renderer.domElement.addEventListener('pointerdown', e => { seret = [e.clientX, e.clientY]; putarOtomatis = false; });
+addEventListener('pointerup', () => seret = null);
+addEventListener('pointermove', e => {
+  if (!seret) return;
+  sudut -= (e.clientX - seret[0]) * .008;
+  tinggi = Math.max(1.5, Math.min(24, tinggi + (e.clientY - seret[1]) * .05));
+  seret = [e.clientX, e.clientY];
+});
+renderer.domElement.addEventListener('wheel', e => {
+  e.preventDefault();
+  jarak = Math.max(4, Math.min(60, jarak + e.deltaY * .02));
+}, { passive: false });
+
+function ukuran() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', ukuran); ukuran();
+let terakhir = performance.now();
+function loop(sekarang) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(.05, (sekarang - terakhir) / 1000); terakhir = sekarang;
+  if (putarOtomatis && modelAktif) modelAktif.rotation.y += dt * .7;
+  camera.position.set(Math.sin(sudut) * jarak, tinggi, Math.cos(sudut) * jarak);
+  camera.lookAt(0, 1.6, 0);
+  for (const id in efekAktif) efekAktif[id].update(dt, camera);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(loop);
+</script>
+</body></html>

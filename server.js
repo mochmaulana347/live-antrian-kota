@@ -72,7 +72,7 @@ const MAX_AI_PER_HOUR = 300; let aiCalls = [];
 // yang kamu buka di browser tidak bisa memanggil /keeper atau /tts di laptopmu.
 const TOKEN = randomBytes(24).toString('hex');
 const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
-const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src blob:; worker-src 'self' blob:; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081 ws://localhost:* ws://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src blob:; worker-src 'self' blob:; connect-src 'self' blob: wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081 ws://localhost:* ws://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cross-Origin-Resource-Policy': 'same-origin' };
 const BROWSER_HEADERS = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', Accept: 'application/json', 'Accept-Language': 'id-ID,id;q=0.9,en;q=0.8' };
 const aiOn = () => !!cfg.apiKey;
@@ -344,7 +344,27 @@ http.createServer(async (req, res) => {
       '/editor/models/character-female-d.glb': './editor/models/character-female-d.glb',
       '/editor/models/character-male-a.glb': './editor/models/character-male-a.glb',
       '/editor/models/character-worker.glb': './editor/models/character-worker.glb',
+      '/editor/aset': './editor/aset.html',
+      '/editor/aset.html': './editor/aset.html',
     };
+    // Aset CC0 (editor/models/packs/**) dan modul efek (editor/effects/*.js):
+    // hanya berkas .glb/.png/.json/.md/.js dengan nama aman, tanpa jalan keluar folder.
+    const asetMatch = url.pathname.match(/^\/editor\/(models\/packs|effects)\/([A-Za-z0-9._\-/]+)$/);
+    if (!EDITOR_FILES[url.pathname] && asetMatch && !asetMatch[2].includes('..')) {
+      const rel = './editor/' + asetMatch[1] + '/' + asetMatch[2];
+      const type = rel.endsWith('.js') ? 'text/javascript'
+        : rel.endsWith('.json') ? 'application/json'
+        : rel.endsWith('.glb') ? 'model/gltf-binary'
+        : rel.endsWith('.png') ? 'image/png'
+        : rel.endsWith('.md') ? 'text/markdown; charset=utf-8' : null;
+      if (type) {
+        try {
+          const body = await readFile(new URL(rel, import.meta.url));
+          res.writeHead(200, { 'Content-Type': type, 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store', ...SEC }).end(body);
+        } catch { res.writeHead(404).end('not found'); }
+        return;
+      }
+    }
     if (EDITOR_FILES[url.pathname]) {
       const file = EDITOR_FILES[url.pathname];
       const type = file.endsWith('.js') ? 'text/javascript'

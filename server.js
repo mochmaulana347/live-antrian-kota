@@ -346,6 +346,9 @@ http.createServer(async (req, res) => {
       '/editor/models/character-worker.glb': './editor/models/character-worker.glb',
       '/editor/aset': './editor/aset.html',
       '/editor/aset.html': './editor/aset.html',
+      '/editor/indoor': './editor/indoor.html',
+      '/editor/indoor.html': './editor/indoor.html',
+      '/editor/indoor.js': './editor/indoor.js',
     };
     // Aset CC0 (editor/models/packs/**) dan modul efek (editor/effects/*.js):
     // hanya berkas .glb/.png/.json/.md/.js dengan nama aman, tanpa jalan keluar folder.

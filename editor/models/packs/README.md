@@ -16,6 +16,17 @@ Model terpilih disimpan sebagai GLB mandiri di folder ini per paket
 (`city/`, `restaurant/`, `furniture/`, `nature/`) dan didaftar di
 `manifest.json` untuk halaman katalog `editor/aset.html`.
 
+## Lokasi indoor
+
+`editor/indoor.js` + `editor/indoor.html` (route `/editor/indoor`): set
+"Rumah Kecil" untuk adegan dalam rumah — lantai kayu, dinding + dua jendela
+bertirai, sofa/karpet/meja, rak buku, dapur kecil + meja makan, kasur di
+sudut, lukisan, lampu gantung menyala, mode siang/sore/malam, dan titik
+kamera adegan (lebar, sofa, jendela, dapur, kasur). Modelnya memakai paket
+Furniture/Restaurant Bits di atas; ruangan dan lukisannya primitif three.js
++ kanvas prosedural. Bisa dibuka langsung per adegan, mis.
+`indoor.html?kamera=dapur&waktu=malam`.
+
 ## Efek
 
 Efek hujan, api, air, langit, salju, dan asap ada di `editor/effects/`

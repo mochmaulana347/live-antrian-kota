@@ -348,9 +348,12 @@ function movePlayer(dt){
     return;
   }
   ix/=Math.max(1,mag);iz/=Math.max(1,mag);
-  // arah relatif kamera: maju = menjauhi kamera
+  // arah dinamis relatif kamera, apa pun sudut putarnya:
+  // kamera berada di target + (sin yaw, cos yaw), jadi arah "ke depan layar"
+  // (menjauhi kamera) = -(sin yaw, cos yaw), dan kanan layar = (cos yaw, -sin yaw).
+  // Input: W/joystick atas iz=-1 (maju), S iz=+1, D ix=+1 (kanan), A ix=-1.
   const sin=Math.sin(cam.yaw),cos=Math.cos(cam.yaw);
-  const wx=ix*cos-iz*sin, wz=-ix*sin-iz*cos;
+  const wx=ix*cos+iz*sin, wz=-ix*sin+iz*cos;
   const running=keys.ShiftLeft||keys.ShiftRight||runTouch;
   const speed=running?8.2:4.4;
   player.group.position.x=Math.max(-102,Math.min(102,player.group.position.x+wx*speed*dt));

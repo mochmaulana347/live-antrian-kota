@@ -66,17 +66,22 @@ const fx=new TownAssets.Effects(scene);
 fx.setGate(kota.gate);
 
 /* kamera orbit sederhana + lompat zona (transisi halus) */
+let currentZone='kota';
 const cam={target:new THREE.Vector3(0,0,-4),theta:0,phi:.72,dist:150,
   goalTarget:new THREE.Vector3(0,0,-4),goalTheta:0,goalPhi:.72,goalDist:150};
-function applyCam(){
+function applyCam(now){
+  const cine=(currentZone==='alun'&&!drag)?1:0;
+  const theta=cam.theta+Math.sin((now||0)*.18)*.028*cine;
+  const dist=cam.dist+Math.sin((now||0)*.13)*1.15*cine;
   const sp=Math.sin(cam.phi),y=Math.cos(cam.phi);
   camera.position.set(
-    cam.target.x+cam.dist*sp*Math.sin(cam.theta),
-    cam.target.y+cam.dist*y,
-    cam.target.z+cam.dist*sp*Math.cos(cam.theta));
+    cam.target.x+dist*sp*Math.sin(theta),
+    cam.target.y+dist*y,
+    cam.target.z+dist*sp*Math.cos(theta));
   camera.lookAt(cam.target);
 }
 function goZone(z){
+  currentZone=z.id;
   const p=z.camera.pos,t=z.camera.target;
   cam.goalTarget.set(t[0],t[1],t[2]);
   const dx=p[0]-t[0],dy=p[1]-t[1],dz=p[2]-t[2];
@@ -156,7 +161,7 @@ function frame(t){
   cam.theta+=(cam.goalTheta-cam.theta)*k;
   cam.phi+=(cam.goalPhi-cam.phi)*k;
   cam.dist+=(cam.goalDist-cam.dist)*k;
-  applyCam();
+  applyCam(now);
   kota.update(dt,now);
   fx.update(dt,now,null);
   kota.characters.forEach(c=>TownAssets.animateCharacter(c,now,false,dt));

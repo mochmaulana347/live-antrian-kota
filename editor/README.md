@@ -76,7 +76,10 @@ scene dari layout terbarumu kapan saja.
 ```
 
 Aset yang tersedia: bangunan toko (papan nama/warna/tinggi bisa diatur),
-menara jam, gerbang QUEUE TOWN berpintu, pohon, lampu jalan, bangku,
+menara jam, gerbang QUEUE TOWN gaya baru (pilar batu berlis/ornamen,
+lentera hangat, umbul-umbul berkibar, tanaman rambat berbunga, pintu
+kayu berengsel besi + cincin kenop emas, papan nama terbaca penuh tanpa
+kanopi), pohon, lampu jalan, bangku,
 pot bunga, penjara, podium, awan, karakter pengurus (officer) dan warga
 blocky dengan variasi rambut (acak/klimis/pendek/panjang/hijab/peci)
 dan baju bertekstur (kotak/garis/batik/koko/rompi/polos).

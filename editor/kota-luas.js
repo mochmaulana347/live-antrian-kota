@@ -90,7 +90,7 @@ const pot = (x, z, parent) => item('flowerpot', x, z, {}, {}, parent);
 /* ---------- daftar zona + kamera yang disarankan ---------- */
 const ZONES = [
   { id: 'kota', name: 'Seluruh Kota', desc: 'Pandangan udara seluruh map', center: [0, 0], camera: { pos: [0, 118, 124], target: [0, 0, 2] } },
-  { id: 'alun', name: 'Alun-alun & Gerbang', desc: 'Pusat kota: air mancur, gerbang QUEUE TOWN, menara jam', center: [0, 0], camera: { pos: [-17, 10, 31], target: [2, 2, 0] } },
+  { id: 'alun', name: 'Alun-alun & Gerbang', desc: 'Pusat kota: air mancur, gerbang QUEUE TOWN, menara jam', center: [0, 0], camera: { pos: [4.5, 7.2, 39], target: [0, 3.1, 9.5] } },
   { id: 'toko', name: 'Jalan Toko', desc: 'Deretan toko KOPI, ROTI, MIE, BUKU, BUNGA, TOKO', center: [0, 40], camera: { pos: [13, 9, 59], target: [0, 3, 36] } },
   { id: 'pasar', name: 'Pasar Tradisional', desc: 'Lapak-lapak bertenda warna-warni', center: [-38, 18], camera: { pos: [-23, 13, 35], target: [-38, 1.5, 16] } },
   { id: 'perumahan', name: 'Perumahan', desc: 'Rumah-rumah kecil berpagar dan halaman', center: [-42, -34], camera: { pos: [-25, 14, -15], target: [-43, 2, -35] } },

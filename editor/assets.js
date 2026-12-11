@@ -182,37 +182,133 @@ function buildClockTower() {
 }
 function buildGate() {
   const g = new THREE.Group();
-  const gateLight = new THREE.PointLight(0xffc873, 0, 14);
-  gateLight.position.set(0, 2.4, -2.5); g.add(gateLight);
-  const gateGlow = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.8),
+  g.name = 'gerbang-queue-town';
+  const gateLight = new THREE.PointLight(0xffc873, .22, 15);
+  gateLight.position.set(0, 2.7, -2.4); g.add(gateLight);
+  const gateGlow = new THREE.Mesh(new THREE.PlaneGeometry(4.55, 3.95),
     new THREE.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0, depthWrite: false }));
-  gateGlow.position.set(0, 1.9, -.7); g.add(gateGlow);
-  [-2.35, 2.35].forEach(px => {
-    sbox(.85, 4.6, .85, 0xe8dcc4, px, 2.3, 0, g);
-    sbox(1.1, .4, 1.1, 0xff6b5a, px, 4.75, 0, g);
-    sbox(.95, .35, .95, 0xcbb894, px, .18, 0, g);
+  gateGlow.position.set(0, 2, -.72); g.add(gateGlow);
+
+  const flags = [], lanterns = [];
+  const gold = SM(0xd9a441), iron = SM(0x37474f), cream = 0xf5ead2;
+  // undakan batu di ambang gerbang
+  sbox(5.7, .18, 1.65, 0xcbb894, 0, .09, .18, g);
+  sbox(5.15, .16, 1.3, 0xe2d2ae, 0, .25, .08, g);
+  sbox(4.55, .07, .18, 0xd9a441, 0, .36, .72, g);
+
+  [-2.35, 2.35].forEach((px, side) => {
+    const dir = side ? 1 : -1;
+    // alas berundak + badan pilar batu
+    sbox(1.28, .34, 1.28, 0xbfa77e, px, .34, 0, g);
+    sbox(1.08, .3, 1.08, 0xd8c49c, px, .64, 0, g);
+    sbox(.9, 3.72, .9, 0xe8dcc4, px, 2.62, 0, g);
+    // panel muka + lis vertikal/horizontal (detail batu, bukan polos)
+    sbox(.58, 3.05, .07, 0xf2e7cf, px, 2.58, .49, g);
+    sbox(.09, 3.25, .09, 0xc9ad7d, px - .36, 2.58, .5, g);
+    sbox(.09, 3.25, .09, 0xc9ad7d, px + .36, 2.58, .5, g);
+    [.98, 2.58, 4.18].forEach(y => sbox(1.02, .17, 1.02, 0xd8c49c, px, y, 0, g));
+    // medali emas kecil di muka pilar
+    const medal = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .07, 18), gold);
+    medal.rotation.x = Math.PI / 2; medal.position.set(px, 3.55, .56); medal.castShadow = true; g.add(medal);
+    const medalDot = new THREE.Mesh(new THREE.SphereGeometry(.065, 10, 8), SM(0x0b4d45));
+    medalDot.position.set(px, 3.55, .62); g.add(medalDot);
+    // kapital + finial, tanpa kanopi yang menutup papan
+    sbox(1.16, .28, 1.16, 0xff6b5a, px, 4.62, 0, g);
+    sbox(1.3, .18, 1.3, cream, px, 4.84, 0, g);
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(.19, 14, 10), gold);
+    finial.position.set(px, 5.12, 0); finial.castShadow = true; g.add(finial);
+    // tanaman rambat + bunga di sisi luar muka pilar (tidak menutup jalan/papan)
+    for (let i = 0; i < 12; i++) {
+      const y = .82 + i * .29;
+      const x = px + dir * (.43 + Math.sin(i * 1.35) * .07);
+      sbox(.2, .17, .12, i % 2 ? 0x3e9c35 : 0x57b84a, x, y, .5, g);
+      if (i % 3 === 1) sbox(.14, .14, .14, [0xe94f64, 0xffcf3f, 0xff8fab][(i / 3 | 0) % 3],
+        x + dir * .1, y + .08, .58, g);
+    }
+    // tiang umbul-umbul di atas pilar
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, 1.55, 8), iron);
+    pole.position.set(px, 5.85, 0); pole.castShadow = true; g.add(pole);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(.075, 10, 8), gold);
+    tip.position.set(px, 6.66, 0); g.add(tip);
+    const flagPivot = new THREE.Group();
+    flagPivot.position.set(px, 6.42, 0); g.add(flagPivot);
+    const flag = new THREE.Mesh(new THREE.ConeGeometry(.27, 1.28, 4),
+      SM(side ? 0x2f9e8f : 0xe94f64));
+    flag.rotation.z = -dir * Math.PI / 2;
+    flag.scale.set(1, 1, .18);
+    flag.position.set(dir * .66, -.08, 0);
+    flag.castShadow = true; flagPivot.add(flag);
+    const flagStripe = sbox(.12, .34, .05, 0xffd94d, dir * .18, -.08, .035, flagPivot);
+    flagStripe.rotation.z = dir * .12;
+    flags.push({ pivot: flagPivot, phase: side * 1.7, dir });
   });
-  sbox(5.9, .75, 1, 0xff6b5a, 0, 4.55, 0, g);
-  const gt = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .62),
+
+  // balok atas berlapis: coral, lis krem, aksen teal
+  sbox(6.25, .86, 1.08, 0xff6b5a, 0, 4.83, 0, g);
+  sbox(6.5, .2, 1.24, cream, 0, 5.34, 0, g);
+  sbox(6.42, .16, 1.18, 0x0b4d45, 0, 4.34, 0, g);
+  sbox(4.35, .82, .09, 0x0b4d45, 0, 4.84, .57, g);
+  const gt = new THREE.Mesh(new THREE.PlaneGeometry(3.95, .68),
     new THREE.MeshBasicMaterial({ map: signTex('QUEUE TOWN', '#0b4d45', '#ffd98a') }));
-  gt.position.set(0, 4.55, .52); g.add(gt);
-  [-2.35, 2.35].forEach(px => {
-    const lan = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), lampGlow);
-    lan.position.set(px, 4.15, .55); g.add(lan);
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(.36, .3, 8), SM(0x37474f));
-    cap.position.set(px, 4.48, .55); g.add(cap);
+  gt.position.set(0, 4.84, .635); gt.name = 'papan-queue-town'; g.add(gt);
+  // paku/medali emas di lis atas, jauh dari teks papan
+  [-2.85, -2.35, 2.35, 2.85].forEach(x => {
+    const stud = new THREE.Mesh(new THREE.SphereGeometry(.085, 10, 8), gold);
+    stud.position.set(x, 5.34, .64); g.add(stud);
   });
+  // ornamen lengkung tipis di bawah balok, tidak menghalangi pintu
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(1.82, .065, 8, 36, Math.PI), gold);
+  arch.position.set(0, 4.28, .56); arch.rotation.z = Math.PI; arch.scale.y = .28; arch.castShadow = true; g.add(arch);
+
+  // lentera hangat menggantung di kedua sisi papan
+  [-2.35, 2.35].forEach((px, side) => {
+    const dir = side ? 1 : -1;
+    sbox(.58, .09, .12, 0x37474f, px - dir * .18, 4.3, .72, g);
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .34, 6), iron);
+    chain.position.set(px - dir * .42, 4.1, .72); g.add(chain);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(.34, .3, 8), SM(0x2f6f79));
+    cap.position.set(px - dir * .42, 3.98, .72); cap.castShadow = true; g.add(cap);
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffdf9e });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.23, 14, 10), bulbMat);
+    bulb.position.set(px - dir * .42, 3.7, .72); g.add(bulb);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(.2, .24, .1, 10), iron);
+    base.position.set(px - dir * .42, 3.45, .72); g.add(base);
+    lanterns.push({ bulb, mat: bulbMat, phase: side * 2.1 });
+  });
+
+  // kisi transom di atas daun pintu
+  sbox(3.9, .14, .16, 0x6d4c41, 0, 3.82, 0, g);
+  for (let i = 0; i < 9; i++) sbox(.07, .48, .09, 0xd9a441, -1.72 + i * .43, 4.08, 0, g);
+
   const doorL = new THREE.Group(), doorR = new THREE.Group();
   doorL.position.set(-1.92, 0, 0); doorR.position.set(1.92, 0, 0); g.add(doorL, doorR);
   [[doorL, 1], [doorR, -1]].forEach(([door, dir]) => {
-    sbox(1.9, 3.5, .14, 0x7a4a2b, dir * .95, 1.75, 0, door);
-    for (let i = 0; i < 3; i++) sbox(1.84, .22, .06, 0x5d3820, dir * .95, .7 + i * 1.15, .1, door);
-    sbox(.12, 3.5, .06, 0x37474f, dir * .25, 1.75, .1, door);
-    sbox(.12, 3.5, .06, 0x37474f, dir * 1.65, 1.75, .1, door);
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), SM(0xffd94d));
-    knob.position.set(dir * 1.72, 1.7, .16); door.add(knob);
+    // papan vertikal dengan rona bergantian
+    for (let i = 0; i < 5; i++) {
+      sbox(.36, 3.62, .15, i % 2 ? 0x845231 : 0x744326,
+        dir * (.2 + i * .375), 1.98, 0, door);
+    }
+    // palang besi horizontal + diagonal
+    [.72, 1.98, 3.24].forEach(y => sbox(1.86, .17, .07, 0x37474f, dir * .95, y, .12, door));
+    const brace = sbox(2.25, .15, .06, 0x5d3820, dir * .95, 1.98, .16, door);
+    brace.rotation.z = dir * .72;
+    // engsel besi + paku emas
+    [.72, 3.24].forEach(y => {
+      sbox(.48, .24, .09, 0x263238, dir * .22, y, .17, door);
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .34, 10), gold);
+      pin.position.set(dir * .03, y, .18); door.add(pin);
+    });
+    [.35, .95, 1.55].forEach(x => [.72, 3.24].forEach(y => {
+      const stud = new THREE.Mesh(new THREE.SphereGeometry(.055, 8, 6), gold);
+      stud.position.set(dir * x, y, .2); door.add(stud);
+    }));
+    // cincin kenop emas
+    const mount = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .07, 14), gold);
+    mount.rotation.x = Math.PI / 2; mount.position.set(dir * 1.68, 1.98, .17); door.add(mount);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.17, .035, 8, 20), gold);
+    ring.position.set(dir * 1.68, 1.78, .23); ring.castShadow = true; door.add(ring);
   });
-  g.userData.gate = { doorL, doorR, gateLight, gateGlow };
+  g.userData.gate = { doorL, doorR, gateLight, gateGlow, flags, lanterns };
   return g;
 }
 function buildTree() {
@@ -442,10 +538,19 @@ function createCharacter(style) {
 }
 function animateCharacter(g, now, walking, dt) {
   const u = g && g.userData && g.userData.anim; if (!u) return;
-  const sw = walking ? Math.sin(now * 9 + u.phase) * .65 : Math.sin(now * 1.6 + u.phase) * .06;
+  const stride = walking ? Math.sin(now * 8.4 + u.phase) : Math.sin(now * 1.6 + u.phase) * .09;
+  const sw = stride * (walking ? .62 : 1);
   u.armL.rotation.x = sw; u.armR.rotation.x = -sw;
-  u.legL.rotation.x = -sw; u.legR.rotation.x = sw;
+  u.legL.rotation.x = -sw * .92; u.legR.rotation.x = sw * .92;
+  u.armL.rotation.z = .07 + (walking ? Math.cos(now * 8.4 + u.phase) * .05 : 0);
+  u.armR.rotation.z = -.07 - (walking ? Math.cos(now * 8.4 + u.phase) * .05 : 0);
+  if (u.torso) {
+    u.torso.position.y = 1.5 + (walking ? Math.abs(Math.cos(now * 8.4 + u.phase)) * .055 : Math.sin(now * 1.7 + u.phase) * .018);
+    u.torso.rotation.z = walking ? Math.sin(now * 8.4 + u.phase) * .035 : 0;
+    u.torso.rotation.y = walking ? Math.sin(now * 8.4 + u.phase) * .055 : 0;
+  }
   u.head.rotation.z = Math.sin(now * .9 + u.phase) * .045;
+  u.head.rotation.x = walking ? Math.sin(now * 16.8 + u.phase) * .025 : Math.sin(now * 1.2 + u.phase) * .018;
   u.blinkT -= dt;
   if (u.blinkT <= 0) {
     if (u.blink > 0) { u.blink = 0; u.blinkT = randA(2.2, 4.6); }
@@ -542,12 +647,24 @@ class Effects {
   }
   update(dt, now, clouds) {
     if (this.gate) {
-      this.gateOpen += (this.gateTarget - this.gateOpen) * Math.min(1, dt * 2.4);
+      // pintu bergerak dengan redaman halus + ayunan kecil di akhir bukaan
+      this.gateOpen += (this.gateTarget - this.gateOpen) * (1 - Math.exp(-dt * 2.15));
+      if (Math.abs(this.gateTarget - this.gateOpen) < .001) this.gateOpen = this.gateTarget;
       const ease = this.gateOpen * this.gateOpen * (3 - 2 * this.gateOpen);
-      this.gate.doorL.rotation.y = -ease * 1.85;
-      this.gate.doorR.rotation.y = ease * 1.85;
-      this.gate.gateLight.intensity = ease * 1.5;
+      const swing = ease * 1.92 + Math.sin(ease * Math.PI) * .045;
+      this.gate.doorL.rotation.y = -swing;
+      this.gate.doorR.rotation.y = swing;
+      const flicker = .92 + Math.sin(now * 7.3) * .045 + Math.sin(now * 13.7) * .03;
+      this.gate.gateLight.intensity = (.22 + ease * 1.45) * flicker;
       this.gate.gateGlow.material.opacity = ease * .34;
+      (this.gate.flags || []).forEach(f => {
+        f.pivot.rotation.y = Math.sin(now * 2.4 + f.phase) * .22;
+        f.pivot.rotation.z = Math.sin(now * 3.1 + f.phase) * .07;
+      });
+      (this.gate.lanterns || []).forEach(l => {
+        const pulse = 1 + Math.sin(now * 6.4 + l.phase) * .045;
+        l.bulb.scale.setScalar(pulse);
+      });
     }
     let anyConf = false;
     this.confP.forEach((c, i) => {

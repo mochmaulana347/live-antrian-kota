@@ -186,11 +186,36 @@ Pakai di scene animasi:
 `/editor/models/*.glb`, jadi halaman di `/editor/karakter` langsung jalan.
 
 
-## Game Avatar multiplayer (`avatar.html`)
+## Game Avatar multiplayer (`avatar.html`) — Jadi Warga Kota
 
-Jalan-jalan bebas sebagai avatar di Kota Luas dan ngobrol dengan warga
-NPC. Buka **http://localhost:3000/editor/avatar** (atau file
+Permainan terstruktur di Kota Luas: kamu pendatang baru, lapor ke
+petugas gerbang, lalu selesaikan rangkaian tugas di 7 zona yang
+berurutan membuka (alun-alun → pasar → jalan toko → sekolah →
+taman/sungai → sawah/bukit → stasiun/pantai + cap zona + upacara).
+Kumpulkan ⭐ bintang dan 🪙 koin, naik tingkat 🧳 Pendatang →
+🏠 Warga (8⭐) → 🏅 Warga Teladan (40⭐) → 👑 Walikota (75⭐).
+Buka **http://localhost:3000/editor/avatar** (atau file
 `editor/avatar.html` langsung), isi nama, pilih karakter, mulai.
+Progres tersimpan otomatis di localStorage perangkat pemain.
+
+- **Jurnal + penanda**: tombol 📖 Jurnal / tombol J berisi daftar
+  tugas aktif/selesai/terkunci, tas, cap zona, harga hari ini.
+  Penanda kuning + panah arah + jarak menuntun ke target tugas.
+- **Ekonomi**: koin dari tugas dan jualan 🐟 ikan / 🌾 hasil panen
+  ke Bu Sari di pasar (harga berubah tiap hari). Beli makanan,
+  bahan masakan, aksesori karakter (topi/mahkota/kacamata), dan
+  perabot rumah di lapak pasar / toko Mas Budi.
+- **Energi + waktu**: hari berjalan siang-sore-malam otomatis
+  (sehari ±9 menit). Lari dan bekerja menguras ⚡ energi; makan
+  dari tas, masak di dapur, atau tidur memulihkannya. Malam hari
+  Bu Sari, Pak Dedi, dan Kakek Wiryo pulang — lapak/sekolah tutup.
+- **Rumah pemain**: rumah berpapan 🏠 RUMAHKU di perumahan bisa
+  dimasuki (lokasi indoor Rumah Kecil): tidur ganti hari, masak
+  bahan jadi energi penuh, perabot yang dibeli tampil di dalam.
+- **Tugas harian**: setelah upacara warga, tiap hari ada tugas baru
+  (mancing/panen/bersih-bersih/antar paket) untuk mengejar Walikota.
+- **Papan peringkat**: tombol 🏆 menampilkan bintangmu dan pemain
+  lain yang sedang online (disiarkan lewat relay multiplayer).
 
 - **Gerak**: WASD / tombol panah, Shift = lari. Seret mouse = putar
   kamera, roda mouse = zoom. Di HP ada joystick sentuh + tombol lari.

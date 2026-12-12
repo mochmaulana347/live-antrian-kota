@@ -339,6 +339,7 @@ http.createServer(async (req, res) => {
       '/editor/karakter': './editor/karakter.html',
       '/editor/karakter.html': './editor/karakter.html',
       '/editor/karakter.js': './editor/karakter.js',
+      '/editor/permainan.js': './editor/permainan.js',
       '/editor/GLTFLoader.js': './editor/GLTFLoader.js',
       '/editor/models/character-female-a.glb': './editor/models/character-female-a.glb',
       '/editor/models/character-female-d.glb': './editor/models/character-female-d.glb',

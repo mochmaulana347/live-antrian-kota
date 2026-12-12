@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Game Avatar — Jalan-jalan di Kota Luas</title>
+<title>Jadi Warga Kota — Game Avatar Kota Luas</title>
 <style>
 :root{color-scheme:dark;--panel:rgba(16,38,46,.92);--ink:#f4f1ea;--acc:#ffcf3f;--line:#33505a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -49,7 +49,7 @@ button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#2a1d
 </style></head><body>
 <div id="view"></div><div id="labels"></div>
 <div id="hud">
-  <div id="title"><b>🎮 Game Avatar Kota Luas</b><span>Jalan-jalan, temui warga, ngobrol santai</span></div>
+  <div id="title"><b>🏙️ Jadi Warga Kota</b><span>Selesaikan tugas, kumpulkan bintang, naik tingkat sampai Walikota</span></div>
   <span class="spacer"></span>
   <button class="timeBtn on" data-time="siang">☀️ Siang</button>
   <button class="timeBtn" data-time="sore">🌇 Sore</button>
@@ -58,12 +58,12 @@ button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#2a1d
   <button class="weatherBtn on" data-weather="cerah">☀️ Cerah</button>
   <button class="weatherBtn" data-weather="hujan">🌧️ Hujan</button>
   <button class="weatherBtn" data-weather="salju">❄️ Salju</button>
-  <button id="demoBtn" class="on">🧰 Demo Aset</button>
+  <button id="demoBtn">🧰 Demo Aset</button>
   <button id="charBtn">🧍 Ganti karakter</button>
   <button id="onlineBtn">🌐 Online: …</button>
 </div>
 <div id="status">Memuat kota dan warga…</div>
-<aside id="demoPanel">
+<aside id="demoPanel" style="display:none">
   <b>🧰 Demo Aset CC0</b>
   <p>Model baru tersebar di kota, siap bahan animasi:</p>
   <ul>
@@ -90,12 +90,14 @@ button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#2a1d
 <section id="dialog"><h2 id="dlgName"></h2><p id="dlgText"></p><div id="choices"></div></section>
 <form id="chatbar"><input id="chatInput" maxlength="120" placeholder="Ketik pesan… warga terdekat akan membalas" autocomplete="off"><button type="submit">Kirim</button></form>
 <div id="start"><div id="startCard">
-  <h1>🏙️ Game Avatar</h1>
-  <p>Pilih karaktermu, lalu jalan-jalan bebas di Kota Luas. Dekati warga dan tekan <b>E</b> untuk ngobrol.</p>
+  <h1>🏙️ Jadi Warga Kota</h1>
+  <p>Kamu pendatang baru di Queue Town. Lapor ke petugas gerbang, selesaikan tugas di 7 zona kota, kumpulkan <b>⭐ bintang</b> dan <b>🪙 koin</b>, lalu naik tingkat: 🧳 Pendatang → 🏠 Warga → 🏅 Warga Teladan → 👑 Walikota.</p>
+  <p style="font-size:13px">Jaga <b>⚡ energi</b>: makan dari tas atau tidur di rumahmu di perumahan. Malam hari sebagian warga pulang. Ikuti penanda kuning, jurnal tugas di tombol 📖 / tombol <b>J</b>.</p>
+  <p id="ringkasanProgres" style="font-size:13px;color:#ffcf3f;font-weight:700"></p>
   <input id="nameInput" maxlength="20" placeholder="Nama pemainmu (mis. Moga)" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);margin-top:8px">
   <div id="pick"></div>
   <p style="font-size:12.5px;opacity:.85">🌐 Online: semua orang yang membuka halaman ini muncul di kota yang sama dan bisa ngobrol. Relay publik, jadi jangan kirim data pribadi.</p>
-  <button id="playBtn">▶ Mulai jalan-jalan</button>
+  <button id="playBtn">▶ Mulai jadi warga</button>
   <p style="font-size:12.5px">WASD / joystick untuk bergerak • Shift untuk lari • seret untuk kamera</p>
 </div></div>
 <script>
@@ -105,6 +107,7 @@ button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#2a1d
 <script src="assets.js"></script>
 <script src="kota-luas.js"></script>
 <script src="karakter.js"></script>
+<script src="permainan.js"></script>
 <script>
 (function(){
 'use strict';
@@ -272,6 +275,9 @@ taruh('nature','plant_bushLarge',54,10,{h:1.7});
 
 /* ---------- data NPC: nama, zona, posisi, patroli, dialog bercabang ---------- */
 const NPC_DATA=[
+ {name:'Petugas Laras',zone:'Gerbang',variant:'female-a',pos:[2.6,12.8],greet:'Selamat datang di Queue Town! Mau lapor sebagai warga baru?',choices:[
+   {t:'Kota ini ada apa saja?',r:'Pasar, jalan toko, sekolah, taman, sungai, sawah, bukit, stasiun, pantai. Semua ada tugasnya di jurnalmu.'},
+   {t:'Rumahku di mana?',r:'Di perumahan, cari papan RUMAHKU. Di sana kamu bisa tidur, masak, dan menaruh perabot.'}]},
  {name:'Bu Sari',zone:'Pasar',variant:'female-d',pos:[-38,14],greet:'Pagi! Sayurnya baru datang, masih segar-segar. Mau lihat-lihat dulu?',choices:[
    {t:'Sayur apa yang paling laris?',r:'Bayam dan cabai, cepat sekali habisnya. Kalau datang kesiangan biasanya tinggal tomat.',next:[{t:'Wah, harus pagi ya.',r:'Iya! Pasar paling ramai sebelum jam delapan.'},{t:'Nanti aku mampir lagi.',r:'Siap, kutunggu. Hati-hati di jalan!'}]},
    {t:'Pasarnya ramai ya, Bu.',r:'Ramai sekali, apalagi akhir pekan. Semua warga kota belanja di sini.'}]},
@@ -331,12 +337,15 @@ async function spawnPlayer(variant,keepPos){
   player.isPlayer=true;player.displayName=myName||'Kamu';
   scene.add(player.group);makeLabel(player,true);
   cam.target.set(pos.x,2.2,pos.z);
+  if(game)game.setelahSpawn();
 }
 $('playBtn').onclick=async()=>{
   myName=($('nameInput').value.trim()||('Pemain'+Math.floor(100+Math.random()*900))).slice(0,20);
   $('start').style.display='none';started=true;startMusic();connectNet();
   if(!player||player.varian!==playerVariant)await spawnPlayer(playerVariant,true);
-  $('status').textContent='Selamat jalan-jalan! Dekati warga lalu tekan E.';
+  if(player){player.displayName=myName;if(player._tag)player._tag.textContent='⭐ '+myName;}
+  if(game)game.mulai();
+  $('status').textContent='Selamat datang, warga baru! Ikuti penanda kuning.';
   setTimeout(()=>$('status').style.display='none',4200);
 };
 $('charBtn').onclick=()=>{$('start').style.display='flex';};
@@ -364,7 +373,10 @@ function place(el,k,height){
   el.style.top=((-proj.y*.5+.5)*innerHeight)+'px';
 }
 function updateLabels(){
-  const all=[player,...npcs.map(n=>n.k),...[...remotes.values()].map(r=>r.k)].filter(Boolean),now=performance.now();
+  const diDalam=game&&game.diDalam;
+  const all=(diDalam?[player]:[player,...npcs.map(n=>n.k),...[...remotes.values()].map(r=>r.k)]).filter(Boolean),now=performance.now();
+  if(diDalam)[...npcs.map(n=>n.k),...[...remotes.values()].map(r=>r.k)].forEach(k=>{
+    if(k&&k._tag)k._tag.style.display='none';if(k&&k._bubble)k._bubble.style.display='none';});
   all.forEach(k=>{
     if(k._tag)place(k._tag,k,3.15);
     if(k._bubble){
@@ -378,6 +390,7 @@ function updateLabels(){
 const npcs=[];let talking=null;
 function patrol(npc){
   if(talking===npc)return;
+  if(game&&game.npcTidur(npc)){npc.k.mainkan('idle');npc.timer=setTimeout(()=>patrol(npc),4000);return;}
   const a=Math.random()*Math.PI*2,r=2.5+Math.random()*5;
   npc.k.jalanKe(npc.home[0]+Math.cos(a)*r,npc.home[1]+Math.sin(a)*r,{
     selesai:()=>{npc.timer=setTimeout(()=>{if(talking!==npc&&Math.random()<.75)patrol(npc);else{npc.k.mainkan('idle');npc.timer=setTimeout(()=>patrol(npc),2500+Math.random()*3500);}},900+Math.random()*2600);}
@@ -432,8 +445,9 @@ function showDialog(npc,text,choices){
     if(c&&c.end)b.onclick=()=>{say(npc.k,c.r,3000);endTalk();};
   });
 }
-function startTalk(npc){
+function startTalk(npc,paksa){
   if(!npc||talking)return;
+  if(!paksa&&game&&game.intersepsiNgobrol(npc))return;
   talking=npc;clearTimeout(npc.timer);npc.k.berhenti();player.berhenti&&player.berhenti();
   faceEachOther(npc);npc.k.mainkan('interact-right');
   say(npc.k,npc.greet,4600);
@@ -443,14 +457,31 @@ function endTalk(){
   $('dialog').style.display='none';
   if(talking){const n=talking;talking=null;n.timer=setTimeout(()=>patrol(n),1600);}
 }
-$('prompt').onclick=()=>startTalk(nearestNpc(4.2));
+$('prompt').onclick=()=>{if(game&&game.tombolE())return;startTalk(nearestNpc(4.2));};
+
+/* ---------- sistem permainan Jadi Warga Kota ---------- */
+let game=null;
+function ngobrolBiasa(npc){ startTalk(npc,true); }
+game=BuatPermainan({
+  THREE, scene, camera, kota, cam, npcs,
+  getPlayer:()=>player, getName:()=>myName, say,
+  ngobrolBiasa, patrol,
+  setWaktuVisual(mode){
+    document.querySelectorAll('.timeBtn').forEach(x=>x.classList.toggle('on',x.dataset.time===mode));
+    kota.setTimeOfDay(mode);
+    if(langitFx)langitFx.warna(...WARNA_LANGIT[mode]);
+  },
+});
+window.__game=game;
+const ringkasanEl=document.getElementById('ringkasanProgres');
+if(ringkasanEl)ringkasanEl.textContent=game.ringkasanAwal();
 
 /* ---------- chat bebas ---------- */
 $('chatbar').addEventListener('submit',e=>{
   e.preventDefault();
   const input=$('chatInput'),text=input.value.trim();if(!text||!player)return;
   input.value='';say(player,text,4200);netSend({type:'chat',id:myId,name:myName,text});
-  const npc=nearestNpc(14);
+  const npc=game&&game.diDalam?null:nearestNpc(14);
   if(npc)setTimeout(()=>{
     if(talking&&talking!==npc)return;
     const p=player.group.position,n=npc.k.group.position;
@@ -477,8 +508,9 @@ addEventListener('keydown',e=>{
   if(tag==='INPUT'||tag==='TEXTAREA')return;
   keys[e.code]=true;startMusic();
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
-  if(e.code==='KeyE'&&!talking)startTalk(nearestNpc(4.2));
-  if(e.code==='Escape'&&talking)endTalk();
+  if(e.code==='KeyJ'&&game)game.tombolJurnal();
+  if(e.code==='KeyE'&&!talking){if(game&&game.tombolE())return;startTalk(nearestNpc(4.2));}
+  if(e.code==='Escape'){if(talking)endTalk();else if(game&&game.dialogAktif)game.tutupDialog();}
 });
 addEventListener('keyup',e=>keys[e.code]=false);
 let drag=null;const el=renderer.domElement;
@@ -516,7 +548,7 @@ function movePlayer(dt){
   if(keys.KeyA||keys.ArrowLeft)ix-=1;
   if(keys.KeyD||keys.ArrowRight)ix+=1;
   const mag=Math.hypot(ix,iz);
-  if(mag<.08||talking){
+  if(mag<.08||talking||(game&&game.dialogAktif)){
     if(performance.now()>emoteUntil&&player.saatIni!=='idle')player.mainkan('idle');
     return;
   }
@@ -528,9 +560,11 @@ function movePlayer(dt){
   const sin=Math.sin(cam.yaw),cos=Math.cos(cam.yaw);
   const wx=ix*cos+iz*sin, wz=-ix*sin+iz*cos;
   const running=keys.ShiftLeft||keys.ShiftRight||runTouch;
-  const speed=running?8.2:4.4;
-  player.group.position.x=Math.max(-102,Math.min(102,player.group.position.x+wx*speed*dt));
-  player.group.position.z=Math.max(-102,Math.min(104,player.group.position.z+wz*speed*dt));
+  const speed=(running?8.2:4.4)*(game?game.pengaliKecepatan():1);
+  if(game)game.gerak(running,dt);
+  player.group.position.x+=wx*speed*dt;
+  player.group.position.z+=wz*speed*dt;
+  if(game)game.batasiPosisi(player.group.position);
   const targetRot=Math.atan2(wx,wz);
   let beda=targetRot-player.group.rotation.y;
   while(beda>Math.PI)beda-=Math.PI*2;while(beda<-Math.PI)beda+=Math.PI*2;
@@ -553,6 +587,7 @@ function updateCamera(dt){
 /* ---------- waktu + musik prosedural ---------- */
 const WARNA_LANGIT={siang:[0x3f8fd2,0xcfeaf7],sore:[0x7a5a9e,0xf7b267],malam:[0x0d1b33,0x33506e]};
 document.querySelectorAll('.timeBtn').forEach(b=>b.onclick=()=>{
+  if(game){game.aturJamManual(b.dataset.time);return;}
   document.querySelectorAll('.timeBtn').forEach(x=>x.classList.toggle('on',x===b));
   kota.setTimeOfDay(b.dataset.time);
   if(langitFx)langitFx.warna(...WARNA_LANGIT[b.dataset.time]);
@@ -614,8 +649,10 @@ function netSend(obj){
 }
 function broadcastState(){
   if(!player||!started)return;
+  const posSiar=game?game.posisiSiaran():player.group.position;
   netSend({type:'state',id:myId,name:myName,variant:player.varian||playerVariant,
-    x:+player.group.position.x.toFixed(2),z:+player.group.position.z.toFixed(2),
+    ...(game?game.dataSiaran():{}),
+    x:+posSiar.x.toFixed(2),z:+posSiar.z.toFixed(2),
     rot:+player.group.rotation.y.toFixed(2),anim:player.saatIni||'idle',
     emote:myEmote,emoteSeq:myEmoteSeq});
 }
@@ -648,6 +685,7 @@ async function handleNet(msg){
   if(!msg||msg.id===myId)return;
   if(msg.type==='bye'){removeRemote(msg.id);return;}
   if(msg.type==='state'){
+    if(game)game.terimaPemain(msg);
     const r=await ensureRemote(msg);if(!r)return;
     r.last=Date.now();r.target={x:msg.x,z:msg.z,rot:msg.rot};
     if(r.k){
@@ -732,13 +770,19 @@ function frame(t){
   npcs.forEach(n=>n.k.update(dt));
   updateRemotes(dt);
   updateCamera(dt);
-  kota.update(dt,now);fx.update(dt,now,null);
-  demoFx.forEach(e=>e.update(dt,camera));
-  if(cuacaFx)cuacaFx.update(dt,camera);
-  const near=started&&!talking?nearestNpc(4.2):null;
-  $('prompt').style.display=near?'block':'none';
-  if(near)$('prompt').textContent='💬 Ngobrol dengan '+near.name+' (E)';
-  renderer.render(scene,camera);
+  if(game)game.update(dt);
+  const diDalam=game&&game.diDalam;
+  if(!diDalam){
+    kota.update(dt,now);fx.update(dt,now,null);
+    demoFx.forEach(e=>e.update(dt,camera));
+    if(cuacaFx)cuacaFx.update(dt,camera);
+  }
+  const near=started&&!talking&&!diDalam?nearestNpc(4.2):null;
+  if(!(game&&game.updatePrompt(near))){
+    $('prompt').style.display=near?'block':'none';
+    if(near)$('prompt').textContent='💬 Ngobrol dengan '+near.name+' (E)';
+  }
+  renderer.render(diDalam?game.sceneDalam:scene,camera);
   updateLabels();
 }
 requestAnimationFrame(frame);

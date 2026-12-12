@@ -811,7 +811,19 @@ function buildScatter(root, state) {
 
 function buildCharacters(root, state) {
   state.characters = [];
+  const warnaWarga = [0xe94f64, 0x12a3a3, 0xf39c12, 0x7b5cff, 0x27ae60, 0x3b6ea5, 0xef7d9b, 0x16a3a3];
+  let wargaKe = 0;
   const add = (type, x, z, rotY, props) => {
+    if (global.Stickman) { // stickman lentur menggantikan warga blocky kaku
+      const preset = type === 'officer' ? global.Stickman.VARIAN.worker
+        : Object.assign({}, global.Stickman.VARIAN[['female-a', 'female-d', 'male-a'][wargaKe % 3]],
+            { warna: warnaWarga[wargaKe % warnaWarga.length] });
+      wargaKe++;
+      const st = global.Stickman.buatKarakterStickman(preset);
+      st.grup.position.set(x, 0, z); st.grup.rotation.y = rotY || 0;
+      st.isStickman = true;
+      root.add(st.grup); state.characters.push(st); return st;
+    }
     const c = item(type, x, z, props || (type === 'officer' ? { role: 'officer' } : TA.randomCitizenProps()),
       { rotY: rotY || 0 }, root);
     state.characters.push(c); return c;

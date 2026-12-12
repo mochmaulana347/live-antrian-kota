@@ -1059,11 +1059,11 @@ global.BuatPermainan = function (ctx) {
     gerak(lari, dt) {
       if (!dimulai) return;
       S.energi = Math.max(0, S.energi - dt * (lari ? .85 : .16));
-      if (S.energi <= 0 && !gerak._peringatan) {
-        gerak._peringatan = true;
+      if (S.energi <= 0 && !this._peringatanGerak) {
+        this._peringatanGerak = true;
         toast('🥱 Energi habis, jalannya melambat. Makan atau tidur di rumah.', 5200);
       }
-      if (S.energi > 15) gerak._peringatan = false;
+      if (S.energi > 15) this._peringatanGerak = false;
     },
     pengaliKecepatan() { return S.energi <= 0 ? .45 : 1; },
     batasiPosisi(pos) {

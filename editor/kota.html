@@ -51,6 +51,7 @@ main{flex:1;display:flex;min-height:0}
 </script>
 <script src="assets.js"></script>
 <script src="kota-luas.js"></script>
+<script src="stickman.js"></script>
 <script>
 (function(){
 'use strict';
@@ -66,6 +67,16 @@ const camera=new THREE.PerspectiveCamera(52,1,.1,900);
 const kota=KotaLuas.buildKotaLuas(scene);
 const fx=new TownAssets.Effects(scene);
 fx.setGate(kota.gate);
+/* demo stickman: warga lentur jalan mengelilingi plaza + satu melambai */
+const stickmen=[];
+[['female-a',0],['female-d',1.7],['male-a',3.4],['worker',5.1]].forEach(([v,fase],i)=>{
+  const st=Stickman.buatKarakterStickman(Object.assign({},Stickman.VARIAN[v]));
+  st.userData={fase,r:9.5+i*1.1,arah:i%2?1:-1};
+  scene.add(st.grup);stickmen.push(st);
+});
+const pelambai=Stickman.buatKarakterStickman({warna:0x7b5cff,celana:0x22262b,aksesori:'pita'});
+pelambai.grup.position.set(3.2,0,13.5);pelambai.grup.rotation.y=.4;
+scene.add(pelambai.grup);stickmen.push(pelambai);
 
 /* kamera orbit sederhana + lompat zona (transisi halus) */
 let currentZone='kota';
@@ -184,7 +195,17 @@ function frame(t){
   kota.setShadowFocus(cam.target.x,cam.target.z,currentZone==='kota'?118:48);
   kota.update(dt,now);
   fx.update(dt,now,null);
-  kota.characters.forEach(c=>TownAssets.animateCharacter(c,now,false,dt));
+  kota.characters.forEach(c=>{if(c.isStickman)c.update(dt);else TownAssets.animateCharacter(c,now,false,dt);});
+  stickmen.forEach(st=>{
+    if(st.userData&&st.userData.r){
+      const u=st.userData;u.fase+=dt*.16*u.arah;
+      const x=Math.cos(u.fase)*u.r,z=Math.sin(u.fase)*u.r-1;
+      st.grup.position.set(x,0,z);
+      st.grup.rotation.y=Math.atan2(-Math.sin(u.fase)*u.arah,Math.cos(u.fase)*u.arah);
+      st.setAnimasi('jalan');
+    }else if(st.saatIni==='idle'||st.animasi==='idle')st.setAnimasi('lambai');
+    st.update(dt);
+  });
   renderer.render(scene,camera);
 }
 requestAnimationFrame(frame);

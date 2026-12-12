@@ -320,10 +320,10 @@ const NPC_DATA=[
 const BALASAN=['Haha, iya juga ya!','Wah, menarik. Cerita lagi dong.','Setuju banget!','Oh begitu ya? Baru tahu aku.','Santai saja, kota ini memang enak buat ngobrol.','Betul! Kemarin aku juga mikir begitu.','Nanti main ke sini lagi ya!','Hmm, boleh juga idenya.'];
 
 /* ---------- pemain ---------- */
-let player=null, playerVariant='pink-hoodie', started=false;
+let player=null, playerVariant='pak-rt', started=false;
 const keys={}, joyVec={x:0,y:0}; let runTouch=false, emoteUntil=0;
 const cam={yaw:Math.PI,pitch:.62,dist:15,target:new THREE.Vector3(0,2,8)};
-const VARIANTS=[['pink-hoodie','🧱 Hoodie Pink'],['streetwear','🧱 Streetwear'],['skater-cowo','🧱 Skater'],['gamer-cewe','🧱 Gamer Cewek'],['anak-sekolah','🧱 Anak Sekolah'],['pemadam','🧱 Pemadam']];
+const VARIANTS=[['pak-rt','🧢 Pak RT'],['bapak-ronda','🔦 Bapak Ronda'],['mas-ojol','🛵 Mas Ojol'],['ibu-daster','🌸 Ibu Daster'],['ibu-kerudung','🧕 Ibu Kerudung'],['satpam','🛡️ Satpam'],['anak-sd','🎒 Anak SD'],['bapak-warung','☕ Bapak Warung'],['pink-hoodie','🧱 Hoodie Pink'],['streetwear','🧱 Streetwear']];
 VARIANTS.forEach(([v,label])=>{
   const b=document.createElement('button');b.textContent=label;b.dataset.v=v;
   if(v===playerVariant)b.classList.add('on');
@@ -398,7 +398,7 @@ function patrol(npc){
     selesai:()=>{npc.timer=setTimeout(()=>{if(talking!==npc&&Math.random()<.75)patrol(npc);else{npc.k.mainkan('idle');npc.timer=setTimeout(()=>patrol(npc),2500+Math.random()*3500);}},900+Math.random()*2600);}
   });
 }
-const NPC_SKIN=["pink-hoodie", "petani", "mekanik", "skater-cewe", "kakek", "baker", "streetwear", "gamer-cewe", "kakek", "pink-hoodie", "pemadam", "skater-cewe", "gamer-cowo"];
+const NPC_SKIN=["satpam", "ibu-daster", "bapak-kantor", "ibu-kerudung", "kakek-sarung", "anak-smp", "bapak-warung", "ibu-kerudung", "petani-lokal", "anak-smp", "pak-rt", "mbak-kasir", "streetwear"];
 const NPC_WARNA=[0xe94f64,0x12a3a3,0xf39c12,0x7b5cff,0x27ae60,0x3b6ea5,0xef7d9b,0x16a3a3,0xf6c945,0x8e44ad,0xe86a5e,0x2e9e6b];
 Promise.all(NPC_DATA.map(async (d,idx)=>{
   const k=await Blokman.muat(NPC_SKIN[idx%NPC_SKIN.length],{tinggi:2.6});

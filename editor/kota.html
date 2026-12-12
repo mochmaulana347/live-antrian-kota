@@ -74,20 +74,20 @@ const fx=new TownAssets.Effects(scene);
 fx.setGate(kota.gate);
 /* demo karakter blok ber-skin: jalan mengelilingi plaza + satu melambai */
 const stickmen=[];
-[['pink-hoodie',0],['streetwear',1.7],['skater-cewe',3.4],['gamer-cowo',5.1]].forEach(([v,fase],i)=>{
+[['pak-rt',0],['ibu-daster',1.7],['mas-ojol',3.4],['anak-sd',5.1]].forEach(([v,fase],i)=>{
   Blokman.muat(v,{tinggi:2.6}).then(st=>{
     st.userData={fase,r:9.5+i*1.1,arah:i%2?1:-1};
     scene.add(st.grup);stickmen.push(st);
   });
 });
-Blokman.muat('baker',{tinggi:2.6}).then(pelambai=>{
+Blokman.muat('bapak-ronda',{tinggi:2.6}).then(pelambai=>{
   pelambai.grup.position.set(3.2,0,13.5);pelambai.grup.rotation.y=.4;
   scene.add(pelambai.grup);stickmen.push(pelambai);
 });
 /* tema Kota Nyata (packs CC0 lokal, gaya natural) + warga blok di trotoar */
 const nyata=KotaNyata.buildKotaNyata(scene);
 const wargaNyata=[];
-[['pink-hoodie',-8.6,-30,1],['streetwear',8.6,24,-1],['petani',-8.6,44,1],['mekanik',30,8.6,1],['baker',-38,-8.6,-1],['kakek',8.6,-52,-1]].forEach(([v,x,z,arah],i)=>{
+[['pak-rt',-8.6,-30,1],['bapak-ronda',8.6,24,-1],['ibu-daster',-8.6,44,1],['mas-ojol',30,8.6,1],['satpam',-38,-8.6,-1],['bapak-warung',8.6,-52,-1],['anak-sd',-8.6,-8,1],['ibu-kerudung',44,-8.6,-1]].forEach(([v,x,z,arah],i)=>{
   Blokman.muat(v,{tinggi:2.6}).then(st=>{
     st.userData={nyata:true,x0:x,z0:z,arah,fase:i*1.3,vertikal:Math.abs(x)<10};
     st.grup.visible=false;scene.add(st.grup);wargaNyata.push(st);

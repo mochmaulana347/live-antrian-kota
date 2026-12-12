@@ -773,6 +773,7 @@ function frame(t){
   if(game)game.update(dt);
   const diDalam=game&&game.diDalam;
   if(!diDalam){
+    if(player)kota.setShadowFocus(player.group.position.x,player.group.position.z,48);
     kota.update(dt,now);fx.update(dt,now,null);
     demoFx.forEach(e=>e.update(dt,camera));
     if(cuacaFx)cuacaFx.update(dt,camera);

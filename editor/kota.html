@@ -29,6 +29,8 @@ main{flex:1;display:flex;min-height:0}
   <button data-time="siang" class="timeBtn on">☀️ Siang</button>
   <button data-time="sore" class="timeBtn">🌇 Sore</button>
   <button data-time="malam" class="timeBtn">🌙 Malam</button>
+  <button id="camZoneBtn" class="on">🎥 Kamera zona</button>
+  <button id="camStreetBtn">🚶 Kamera jalanan</button>
   <span class="spacer"></span>
   <button id="gateBtn">🚪 Buka gerbang</button>
   <button id="confettiBtn">🎉 Confetti</button>
@@ -67,6 +69,8 @@ fx.setGate(kota.gate);
 
 /* kamera orbit sederhana + lompat zona (transisi halus) */
 let currentZone='kota';
+let camMode='zona'; // 'zona' lebar | 'jalanan' setinggi mata lensa lebar
+let goalFov=52;
 const cam={target:new THREE.Vector3(0,0,-4),theta:0,phi:.72,dist:150,
   goalTarget:new THREE.Vector3(0,0,-4),goalTheta:0,goalPhi:.72,goalDist:150};
 function applyCam(now){
@@ -82,12 +86,15 @@ function applyCam(now){
 }
 function goZone(z){
   currentZone=z.id;
-  const p=z.camera.pos,t=z.camera.target;
+  const camDef=(camMode==='jalanan'&&z.streetCamera)?z.streetCamera:z.camera;
+  goalFov=camDef===z.streetCamera?68:52;
+  const p=camDef.pos,t=camDef.target;
   cam.goalTarget.set(t[0],t[1],t[2]);
   const dx=p[0]-t[0],dy=p[1]-t[1],dz=p[2]-t[2];
   cam.goalDist=Math.max(6,Math.hypot(dx,dy,dz));
   cam.goalPhi=Math.acos(Math.max(-1,Math.min(1,dy/cam.goalDist)));
   cam.goalTheta=Math.atan2(dx,dz);
+  kota.setShadowFocus(t[0],t[2],z.id==='kota'?118:48);
   document.querySelectorAll('.zone').forEach(b=>b.classList.toggle('on',b.dataset.id===z.id));
   $('zonelabel').innerHTML='<b></b><span></span>';
   $('zonelabel').querySelector('b').textContent=z.name;
@@ -101,7 +108,18 @@ KotaLuas.ZONES.forEach(z=>{
   const s=document.createElement('small');s.textContent=z.desc;b.appendChild(s);
   b.onclick=()=>goZone(z);list.appendChild(b);
 });
+function setCamMode(mode){
+  camMode=mode;
+  $('camZoneBtn').classList.toggle('on',mode==='zona');
+  $('camStreetBtn').classList.toggle('on',mode==='jalanan');
+  const z=KotaLuas.ZONES.find(x=>x.id===currentZone);
+  if(z)goZone(z);
+}
+$('camZoneBtn').onclick=()=>setCamMode('zona');
+$('camStreetBtn').onclick=()=>setCamMode('jalanan');
 const params=new URLSearchParams(location.search);
+if(params.get('kamera')==='jalanan'){camMode='jalanan';
+  $('camZoneBtn').classList.remove('on');$('camStreetBtn').classList.add('on');}
 goZone(KotaLuas.ZONES.find(z=>z.id===params.get('zona'))||KotaLuas.ZONES[0]);
 if(params.get('waktu')){kota.setTimeOfDay(params.get('waktu'));
   document.querySelectorAll('.timeBtn').forEach(x=>x.classList.toggle('on',x.dataset.time===params.get('waktu')));}
@@ -161,7 +179,9 @@ function frame(t){
   cam.theta+=(cam.goalTheta-cam.theta)*k;
   cam.phi+=(cam.goalPhi-cam.phi)*k;
   cam.dist+=(cam.goalDist-cam.dist)*k;
+  if(Math.abs(camera.fov-goalFov)>.05){camera.fov+=(goalFov-camera.fov)*k;camera.updateProjectionMatrix();}
   applyCam(now);
+  kota.setShadowFocus(cam.target.x,cam.target.z,currentZone==='kota'?118:48);
   kota.update(dt,now);
   fx.update(dt,now,null);
   kota.characters.forEach(c=>TownAssets.animateCharacter(c,now,false,dt));

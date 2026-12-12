@@ -17,9 +17,61 @@ const THREE = global.THREE;
 if (!THREE) throw new Error('TownAssets butuh THREE (three.min.js r128) dimuat lebih dulu');
 
 /* ---------- helper bersama (material & geometry di-cache) ---------- */
-const M = c => new THREE.MeshLambertMaterial({ color: c });
+/* tekstur bahan prosedural: noise halus + kotoran tipis di kaki permukaan.
+   Dipakai sebagai map pengali di semua material solid supaya dinding/atap
+   tidak mulus polos seperti plastik, tetap kartun vivid. */
+let noiseTex = null;
+function getNoiseTex() {
+  if (noiseTex) return noiseTex;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 128, 128);
+  let sd = 987654;
+  const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
+  for (let i = 0; i < 900; i++) {
+    ctx.fillStyle = rnd() < .5 ? 'rgba(40,30,20,.055)' : 'rgba(255,255,255,.07)';
+    ctx.fillRect(rnd() * 128, rnd() * 128, 1.6, 1.6);
+  }
+  for (let i = 0; i < 26; i++) { // bercak belang sangat halus
+    ctx.fillStyle = rnd() < .5 ? 'rgba(60,45,30,.045)' : 'rgba(255,250,240,.05)';
+    ctx.beginPath(); ctx.ellipse(rnd() * 128, rnd() * 128, 6 + rnd() * 16, 4 + rnd() * 9, rnd() * 3, 0, 7); ctx.fill();
+  }
+  // kotoran di kaki: gelap tipis di dasar tekstur (v=0 = bawah sisi kotak)
+  const gr = ctx.createLinearGradient(0, 128, 0, 104);
+  gr.addColorStop(0, 'rgba(52,38,24,.20)'); gr.addColorStop(1, 'rgba(52,38,24,0)');
+  ctx.fillStyle = gr; ctx.fillRect(0, 104, 128, 24);
+  noiseTex = new THREE.CanvasTexture(cv);
+  noiseTex.encoding = THREE.sRGBEncoding;
+  noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
+  return noiseTex;
+}
+const M = c => new THREE.MeshStandardMaterial({ color: c, map: getNoiseTex(), roughness: .88, metalness: 0 });
 const matCache = new Map();
 const SM = c => { if (!matCache.has(c)) matCache.set(c, M(c)); return matCache.get(c); };
+/* AO palsu: bidang gelap lembut di kaki objek + tint pantulan warna dinding ke tanah */
+let aoTex = null;
+function getAoTex() {
+  if (aoTex) return aoTex;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const ctx = cv.getContext('2d');
+  const gr = ctx.createRadialGradient(64, 64, 18, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(24,20,14,.42)'); gr.addColorStop(.62, 'rgba(24,20,14,.20)');
+  gr.addColorStop(1, 'rgba(24,20,14,0)');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, 128, 128);
+  aoTex = new THREE.CanvasTexture(cv);
+  return aoTex;
+}
+function aoSkirt(w, d, parent, tint) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.55, d * 1.55),
+    new THREE.MeshBasicMaterial({ map: getAoTex(), transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = .045; m.renderOrder = 1; parent.add(m);
+  if (tint != null) { // rona pantulan warna bangunan ke tanah sekitarnya
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(w * 2.1, d * 2.1),
+      new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: .13, depthWrite: false }));
+    t.rotation.x = -Math.PI / 2; t.position.y = .035; t.renderOrder = 1; parent.add(t);
+  }
+  return m;
+}
 const geoCache = new Map();
 const BG = (w, h, d) => { const k = w + 'x' + h + 'x' + d; if (!geoCache.has(k)) geoCache.set(k, new THREE.BoxGeometry(w, h, d)); return geoCache.get(k); };
 function sbox(w, h, d, c, x, y, z, parent) {
@@ -44,7 +96,11 @@ function signTex(txt, bg, fg) {
 const pickA = a => a[Math.floor(Math.random() * a.length)];
 const randA = (a, b) => a + Math.random() * (b - a);
 const winLit = new THREE.MeshBasicMaterial({ color: 0xffe9a8 });
-const winDark = SM(0x39505e);
+const winDark = new THREE.MeshBasicMaterial({ color: 0x2e4a5e });
+function setNightWindows(on) {
+  winDark.color.setHex(on ? 0xffd98a : 0x2e4a5e);
+  lampGlow.color.setHex(on ? 0xffd98a : 0xffe9a8);
+}
 const winGeo = new THREE.PlaneGeometry(.55, .75);
 const lampGlow = new THREE.MeshBasicMaterial({ color: 0xffe9a8 });
 
@@ -132,21 +188,57 @@ function buildBuilding(p) {
   const roof = p.roof != null ? p.roof : 0xb84a39;
   const face = p.face === -1 ? -1 : 1; // arah muka bangunan (+1 ke kanan, -1 ke kiri)
   const g = new THREE.Group();
+  aoSkirt(w, d, g, color);
+  const trim = p.trim != null ? p.trim : 0xfff6e3;
+  sbox(w + .3, .55, d + .3, 0x8a6a4f, 0, .27, 0, g);              // plinth batu
   sbox(w, hh, d, color, 0, hh / 2, 0, g);
-  sbox(w + .35, .28, d + .35, 0xf5efe2, 0, hh + .12, 0, g);
-  const rf = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * .78, 1.5, 4), SM(roof));
-  rf.position.y = hh + 1; rf.rotation.y = Math.PI / 4;
+  [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]].forEach(([cx, cz]) =>
+    sbox(.26, hh, .26, trim, cx, hh / 2, cz, g));                 // pilaster sudut
+  sbox(w + .16, .3, d + .16, trim, 0, Math.min(hh - .4, 2.95), 0, g); // lis lantai dasar
+  sbox(w + .4, .3, d + .4, trim, 0, hh + .12, 0, g);              // lis atap
+  const rf = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * .8, 1.6, 4), SM(roof));
+  rf.position.y = hh + 1.05; rf.rotation.y = Math.PI / 4;
   rf.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d)); rf.castShadow = true; g.add(rf);
+  sbox(.34, .22, .34, trim, 0, hh + 1.92, 0, g);                  // puncak atap
+  if (hh >= 5) sbox(.45, .95, .45, 0xb85c38, w * .28, hh + 1.15, -d * .22, g); // cerobong
   const fx = face * (w / 2 + .03);
   const cols = Math.max(2, Math.floor(d / 1.3)), rows = Math.max(1, Math.floor(hh / 1.7));
+  const frameGeo = new THREE.PlaneGeometry(.72, .92);
   for (let r2 = 0; r2 < rows; r2++) for (let c2 = 0; c2 < cols; c2++) {
-    const win = new THREE.Mesh(winGeo, Math.random() < .45 ? winLit : winDark);
-    win.position.set(fx, 1.3 + r2 * 1.7, -d / 2 + .85 + c2 * ((d - 1.7) / Math.max(1, cols - 1) || 0));
+    const wz = -d / 2 + .85 + c2 * ((d - 1.7) / Math.max(1, cols - 1) || 0);
+    const wy = 1.45 + r2 * 1.7;
+    if (r2 === 0 && Math.abs(wz) < .75) continue;                 // ruang pintu
+    const fr = new THREE.Mesh(frameGeo, SM(trim));
+    fr.position.set(fx, wy, wz); fr.rotation.y = face * Math.PI / 2; g.add(fr);
+    const win = new THREE.Mesh(winGeo, Math.random() < .16 ? winLit : winDark);
+    win.position.set(fx + face * .015, wy, wz);
     win.rotation.y = face * Math.PI / 2; g.add(win);
-    sbox(.08, .1, .7, 0xf5efe2, fx, 1.3 + r2 * 1.7 - .45, win.position.z, g);
+    sbox(.08, .1, .78, trim, fx, wy - .5, wz, g);
+    sbox(.06, .8, .3, roof, fx, wy, wz - .52, g);                 // daun jendela
+    sbox(.06, .8, .3, roof, fx, wy, wz + .52, g);
   }
-  sbox(.1, 1.9, 1, 0x5d4037, fx, .95, 0, g);
-  sbox(.5, .14, 1.5, roof, fx + face * .25, 2.05, 0, g);
+  // jendela samping (sisi z) supaya bangunan tidak polos dari samping
+  [-1, 1].forEach(sz => {
+    for (let r2 = 0; r2 < rows; r2++) {
+      const wy = 1.45 + r2 * 1.7;
+      const fr = new THREE.Mesh(frameGeo, SM(trim));
+      fr.position.set(0, wy, sz * (d / 2 + .03)); fr.rotation.y = sz > 0 ? 0 : Math.PI; g.add(fr);
+      const win = new THREE.Mesh(winGeo, Math.random() < .16 ? winLit : winDark);
+      win.position.set(0, wy, sz * (d / 2 + .045)); win.rotation.y = sz > 0 ? 0 : Math.PI; g.add(win);
+    }
+  });
+  sbox(.1, 2.1, 1.2, trim, fx, 1.05, 0, g);                       // kusen pintu
+  sbox(.12, 1.95, 1, roof, fx + face * .01, .98, 0, g);
+  sbox(.7, .16, 1.5, 0xcbb894, fx + face * .35, .08, 0, g);       // undakan
+  // awning belang di atas pintu/jendela dasar
+  const awnTex = canvasTex(128, 64, (ctx, cw, ch) => {
+    const hex = '#' + new THREE.Color(roof).getHexString();
+    for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? hex : '#fff6e3'; ctx.fillRect(i * cw / 8, 0, cw / 8, ch); }
+  });
+  const awn = new THREE.Mesh(new THREE.BoxGeometry(.95, .09, Math.min(d - .4, 3.4)),
+    new THREE.MeshStandardMaterial({ map: awnTex, roughness: .9 }));
+  awn.position.set(fx + face * .48, 2.32, 0); awn.rotation.z = face * -.32;
+  awn.castShadow = true; g.add(awn);
   if (p.sign) {
     const sp = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .6),
       new THREE.MeshBasicMaterial({ map: signTex(p.sign[0], p.sign[1], p.sign[2]) }));
@@ -313,11 +405,17 @@ function buildGate() {
 }
 function buildTree() {
   const g = new THREE.Group();
-  const tr = new THREE.Mesh(new THREE.CylinderGeometry(.16, .22, 1.5, 7), SM(0x6d4c41));
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(1.05, 18),
+    new THREE.MeshBasicMaterial({ color: 0x1c3d14, transparent: true, opacity: .2, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = .04; g.add(blob); // bayangan kontak
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(.16, .24, 1.5, 7), SM(0x6d4c41));
   tr.position.y = .75; tr.castShadow = true; g.add(tr);
+  const greens = [[0x2e7d32, 0x388e3c, 0x27692b, 0x43a047], [0x357a2e, 0x43a047, 0x2e6b28, 0x57b04a],
+    [0x2f7a4d, 0x3d995e, 0x276b40, 0x4cb06a]][Math.floor(Math.random() * 3)];
   [[0, 2.1, 0, 1.7], [.55, 2.7, .2, 1.25], [-.5, 2.8, -.15, 1.15], [0, 3.4, 0, .95]]
-    .forEach(([tx, ty, tz, ts], i) =>
-      sbox(ts, ts, ts, [0x3e9c35, 0x4cb944, 0x35912e, 0x57c84e][i], tx, ty, tz, g));
+    .forEach(([tx, ty, tz, ts], i) => sbox(ts, ts, ts, greens[i], tx, ty, tz, g));
+  if (Math.random() < .3) for (let i = 0; i < 5; i++)           // buah merah
+    sbox(.17, .17, .17, 0xe94f64, randA(-.8, .8), randA(1.9, 3.1), randA(-.8, .8), g);
   return g;
 }
 function buildLamp(p) {
@@ -370,12 +468,20 @@ function buildJail() {
   return g;
 }
 function buildCloud() {
-  const cl = new THREE.Group(); const cm = SM(0xffffff);
-  for (let j = 0; j < 4; j++) {
-    const b = new THREE.Mesh(BG(2.4 + Math.random() * 2.4, 1 + Math.random() * .7, 1.8 + Math.random()), cm);
-    b.position.set(j * 1.7 - 2.5, Math.random() * .5, Math.random() * .8); cl.add(b);
+  const cl = new THREE.Group();
+  const cm = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const cmShade = new THREE.MeshLambertMaterial({ color: 0xdcecf5 });
+  const puffs = 5 + Math.floor(Math.random() * 3);
+  for (let j = 0; j < puffs; j++) {
+    const r = 1.1 + Math.random() * 1.15;
+    const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), j % 3 === 2 ? cmShade : cm);
+    b.position.set(j * 1.55 - puffs * .75, Math.random() * .55, Math.random() * 1.1 - .55);
+    b.scale.y = .58; cl.add(b);
   }
+  const base = new THREE.Mesh(new THREE.SphereGeometry(2.6, 14, 10), cmShade);
+  base.position.y = -.42; base.scale.set(1.5, .34, .8); cl.add(base);
   cl.userData.cloudSpeed = .25 + Math.random() * .35;
+  cl.userData.cloudMats = [cm, cmShade];
   return cl;
 }
 function buildPodium() {
@@ -848,6 +954,6 @@ function defaultLayout() {
 global.TownAssets = {
   createBase, buildItem, buildLayout, makeItem, defaultLayout,
   createCharacter, animateCharacter, setTalking, randomCitizenProps,
-  Effects, CATALOG, BUILDING_PRESETS, FABRICS, SKINS, HAIRC, PANTS
+  Effects, CATALOG, BUILDING_PRESETS, FABRICS, SKINS, HAIRC, PANTS, setNightWindows, aoSkirt
 };
 })(typeof window !== 'undefined' ? window : globalThis);

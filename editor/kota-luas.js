@@ -813,7 +813,19 @@ function buildCharacters(root, state) {
   state.characters = [];
   const warnaWarga = [0xe94f64, 0x12a3a3, 0xf39c12, 0x7b5cff, 0x27ae60, 0x3b6ea5, 0xef7d9b, 0x16a3a3];
   let wargaKe = 0;
+  const skinWarga = ['pemadam','petani','baker','skater-cewe','kakek','streetwear','pink-hoodie','gamer-cowo','anak-sekolah','mekanik','skater-cowo','gamer-cewe'];
   const add = (type, x, z, rotY, props) => {
+    if (global.Blokman) { // karakter blok ber-skin komunitas, sendi lengkap
+      const skin = type === 'officer' ? 'pemadam' : skinWarga[wargaKe % skinWarga.length];
+      wargaKe++;
+      const wadah = { isStickman: true, grup: new THREE.Group(), update() {} };
+      wadah.grup.position.set(x, 0, z); wadah.grup.rotation.y = rotY || 0;
+      root.add(wadah.grup); state.characters.push(wadah);
+      global.Blokman.muat(skin, { tinggi: 2.6 }).then(b => {
+        wadah.grup.add(b.grup); wadah.update = dt => b.update(dt); wadah.blok = b;
+      }).catch(() => {});
+      return wadah;
+    }
     if (global.Stickman) { // stickman lentur menggantikan warga blocky kaku
       const preset = type === 'officer' ? global.Stickman.VARIAN.worker
         : Object.assign({}, global.Stickman.VARIAN[['female-a', 'female-d', 'male-a'][wargaKe % 3]],

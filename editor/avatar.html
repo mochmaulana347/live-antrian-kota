@@ -108,6 +108,7 @@ button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#2a1d
 <script src="kota-luas.js"></script>
 <script src="karakter.js"></script>
 <script src="stickman.js"></script>
+<script src="blokman.js"></script>
 <script src="permainan.js"></script>
 <script>
 (function(){
@@ -319,10 +320,10 @@ const NPC_DATA=[
 const BALASAN=['Haha, iya juga ya!','Wah, menarik. Cerita lagi dong.','Setuju banget!','Oh begitu ya? Baru tahu aku.','Santai saja, kota ini memang enak buat ngobrol.','Betul! Kemarin aku juga mikir begitu.','Nanti main ke sini lagi ya!','Hmm, boleh juga idenya.'];
 
 /* ---------- pemain ---------- */
-let player=null, playerVariant='female-a', started=false;
+let player=null, playerVariant='pink-hoodie', started=false;
 const keys={}, joyVec={x:0,y:0}; let runTouch=false, emoteUntil=0;
 const cam={yaw:Math.PI,pitch:.62,dist:15,target:new THREE.Vector3(0,2,8)};
-const VARIANTS=[['female-a','🎀 Stickman Merah'],['female-d','🌀 Stickman Teal'],['male-a','🧢 Stickman Biru'],['worker','⛑️ Stickman Pekerja']];
+const VARIANTS=[['pink-hoodie','🧱 Hoodie Pink'],['streetwear','🧱 Streetwear'],['skater-cowo','🧱 Skater'],['gamer-cewe','🧱 Gamer Cewek'],['anak-sekolah','🧱 Anak Sekolah'],['pemadam','🧱 Pemadam']];
 VARIANTS.forEach(([v,label])=>{
   const b=document.createElement('button');b.textContent=label;b.dataset.v=v;
   if(v===playerVariant)b.classList.add('on');
@@ -333,7 +334,7 @@ async function spawnPlayer(variant,keepPos){
   const pos=keepPos&&player?player.group.position.clone():new THREE.Vector3(0,0,10);
   const rot=player?player.group.rotation.y:Math.PI;
   if(player){scene.remove(player.group);removeLabel(player);}
-  player=await Stickman.muat(variant,{tinggi:2.6});
+  player=await Blokman.muat(variant,{tinggi:2.6});
   player.group.position.copy(pos);player.group.rotation.y=rot;
   player.isPlayer=true;player.displayName=myName||'Kamu';
   scene.add(player.group);makeLabel(player,true);
@@ -397,9 +398,10 @@ function patrol(npc){
     selesai:()=>{npc.timer=setTimeout(()=>{if(talking!==npc&&Math.random()<.75)patrol(npc);else{npc.k.mainkan('idle');npc.timer=setTimeout(()=>patrol(npc),2500+Math.random()*3500);}},900+Math.random()*2600);}
   });
 }
+const NPC_SKIN=["pink-hoodie", "petani", "mekanik", "skater-cewe", "kakek", "baker", "streetwear", "gamer-cewe", "kakek", "pink-hoodie", "pemadam", "skater-cewe", "gamer-cowo"];
 const NPC_WARNA=[0xe94f64,0x12a3a3,0xf39c12,0x7b5cff,0x27ae60,0x3b6ea5,0xef7d9b,0x16a3a3,0xf6c945,0x8e44ad,0xe86a5e,0x2e9e6b];
 Promise.all(NPC_DATA.map(async (d,idx)=>{
-  const k=await Stickman.muat(d.variant,{tinggi:2.6,warna:NPC_WARNA[idx%NPC_WARNA.length]});
+  const k=await Blokman.muat(NPC_SKIN[idx%NPC_SKIN.length],{tinggi:2.6});
   k.group.position.set(d.pos[0],0,d.pos[1]);
   k.group.rotation.y=Math.random()*Math.PI*2;
   k.displayName=d.name;scene.add(k.group);makeLabel(k,false);
@@ -669,7 +671,7 @@ async function ensureRemote(msg){
   r={spawning:true,last:Date.now(),target:{x:msg.x,z:msg.z,rot:msg.rot},anim:'idle',emoteSeq:0};
   remotes.set(msg.id,r);
   try{
-    const k=await Stickman.muat(msg.variant||'female-a',{tinggi:2.6});
+    const k=await Blokman.muat(Blokman.SKINS[msg.variant]?msg.variant:'pink-hoodie',{tinggi:2.6});
     if(!remotes.has(msg.id)){return null;}
     k.group.position.set(msg.x,0,msg.z);k.group.rotation.y=msg.rot||0;
     k.displayName=(msg.name||'Pemain').slice(0,20);

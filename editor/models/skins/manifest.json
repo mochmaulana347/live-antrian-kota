@@ -1,0 +1,18 @@
+{
+ "sumber": "freeskineditor.com (PixelPelt) — skin orisinal digambar di kode, lisensi situs: free to use, edit, share and sell; no credit needed",
+ "catatan": "Bukan skin Steve/Alex resmi Mojang. Format 64x64 PNG.",
+ "skins": [
+  {"id":"pink-hoodie","nama":"Hoodie Pink","berkas":"girl-pink-hoodie-slim.png","model":"slim"},
+  {"id":"streetwear","nama":"Streetwear","berkas":"boy-streetwear-hoodie-classic.png","model":"classic"},
+  {"id":"mekanik","nama":"Mekanik","berkas":"boy-mechanic-classic.png","model":"classic"},
+  {"id":"petani","nama":"Petani","berkas":"girl-cottagecore-farmer-slim.png","model":"slim"},
+  {"id":"kakek","nama":"Kakek","berkas":"funny-grumpy-grandpa-classic.png","model":"classic"},
+  {"id":"baker","nama":"Pembuat Roti","berkas":"cute-pastel-baker-slim.png","model":"slim"},
+  {"id":"skater-cowo","nama":"Skater","berkas":"boy-skater-classic.png","model":"classic"},
+  {"id":"skater-cewe","nama":"Skater Cewek","berkas":"girl-skater-slim.png","model":"slim"},
+  {"id":"gamer-cowo","nama":"Gamer","berkas":"boy-gamer-headset-classic.png","model":"classic"},
+  {"id":"gamer-cewe","nama":"Gamer Cewek","berkas":"girl-gamer-headset-slim.png","model":"slim"},
+  {"id":"pemadam","nama":"Pemadam","berkas":"boy-firefighter-classic.png","model":"classic"},
+  {"id":"anak-sekolah","nama":"Anak Sekolah","berkas":"anime-school-boy-classic.png","model":"classic"}
+ ]
+}

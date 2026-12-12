@@ -29,6 +29,8 @@ main{flex:1;display:flex;min-height:0}
   <button data-time="siang" class="timeBtn on">☀️ Siang</button>
   <button data-time="sore" class="timeBtn">🌇 Sore</button>
   <button data-time="malam" class="timeBtn">🌙 Malam</button>
+  <button id="temaKartunBtn" class="on">🎨 Kartun</button>
+  <button id="temaNyataBtn">🏙️ Kota Nyata</button>
   <button id="camZoneBtn" class="on">🎥 Kamera zona</button>
   <button id="camStreetBtn">🚶 Kamera jalanan</button>
   <span class="spacer"></span>
@@ -49,7 +51,10 @@ main{flex:1;display:flex;min-height:0}
   // three.min.js: dari server (/three.min.js) atau file lokal (../public/)
   document.write('<script src="' + (location.protocol.indexOf('http') === 0 ? '/three.min.js' : '../public/three.min.js') + '"><\/script>');
 </script>
+<script src="GLTFLoader.js"></script>
 <script src="assets.js"></script>
+<script src="blokman.js"></script>
+<script src="kota-nyata.js"></script>
 <script src="kota-luas.js"></script>
 <script src="stickman.js"></script>
 <script>
@@ -67,16 +72,46 @@ const camera=new THREE.PerspectiveCamera(52,1,.1,900);
 const kota=KotaLuas.buildKotaLuas(scene);
 const fx=new TownAssets.Effects(scene);
 fx.setGate(kota.gate);
-/* demo stickman: warga lentur jalan mengelilingi plaza + satu melambai */
+/* demo karakter blok ber-skin: jalan mengelilingi plaza + satu melambai */
 const stickmen=[];
-[['female-a',0],['female-d',1.7],['male-a',3.4],['worker',5.1]].forEach(([v,fase],i)=>{
-  const st=Stickman.buatKarakterStickman(Object.assign({},Stickman.VARIAN[v]));
-  st.userData={fase,r:9.5+i*1.1,arah:i%2?1:-1};
-  scene.add(st.grup);stickmen.push(st);
+[['pink-hoodie',0],['streetwear',1.7],['skater-cewe',3.4],['gamer-cowo',5.1]].forEach(([v,fase],i)=>{
+  Blokman.muat(v,{tinggi:2.6}).then(st=>{
+    st.userData={fase,r:9.5+i*1.1,arah:i%2?1:-1};
+    scene.add(st.grup);stickmen.push(st);
+  });
 });
-const pelambai=Stickman.buatKarakterStickman({warna:0x7b5cff,celana:0x22262b,aksesori:'pita'});
-pelambai.grup.position.set(3.2,0,13.5);pelambai.grup.rotation.y=.4;
-scene.add(pelambai.grup);stickmen.push(pelambai);
+Blokman.muat('baker',{tinggi:2.6}).then(pelambai=>{
+  pelambai.grup.position.set(3.2,0,13.5);pelambai.grup.rotation.y=.4;
+  scene.add(pelambai.grup);stickmen.push(pelambai);
+});
+/* tema Kota Nyata (packs CC0 lokal, gaya natural) + warga blok di trotoar */
+const nyata=KotaNyata.buildKotaNyata(scene);
+const wargaNyata=[];
+[['pink-hoodie',-8.6,-30,1],['streetwear',8.6,24,-1],['petani',-8.6,44,1],['mekanik',30,8.6,1],['baker',-38,-8.6,-1],['kakek',8.6,-52,-1]].forEach(([v,x,z,arah],i)=>{
+  Blokman.muat(v,{tinggi:2.6}).then(st=>{
+    st.userData={nyata:true,x0:x,z0:z,arah,fase:i*1.3,vertikal:Math.abs(x)<10};
+    st.grup.visible=false;scene.add(st.grup);wargaNyata.push(st);
+  });
+});
+let tema='kartun';
+function setTema(t){
+  tema=t;
+  const nyataAktif=t==='nyata';
+  kota.group.visible=!nyataAktif;
+  nyata.group.visible=nyataAktif;
+  stickmen.forEach(st=>st.grup.visible=!nyataAktif);
+  wargaNyata.forEach(st=>st.grup.visible=nyataAktif);
+  $('temaKartunBtn').classList.toggle('on',!nyataAktif);
+  $('temaNyataBtn').classList.toggle('on',nyataAktif);
+  const waktu=document.querySelector('.timeBtn.on').dataset.time;
+  if(nyataAktif){nyata.setTimeOfDay(waktu);
+    cam.goalTarget.set(0,3,-14);cam.goalDist=42;cam.goalPhi=1.28;cam.goalTheta=0;goalFov=62;
+    $('zonelabel').querySelector('b').textContent='Kota Nyata';
+    $('zonelabel').querySelector('span').textContent='Jalan kota dari paket aset CC0, gaya natural';
+  }else{kota.setTimeOfDay(waktu);goZone(KotaLuas.ZONES.find(z=>z.id===currentZone)||KotaLuas.ZONES[0]);}
+}
+$('temaKartunBtn').onclick=()=>setTema('kartun');
+$('temaNyataBtn').onclick=()=>setTema('nyata');
 
 /* kamera orbit sederhana + lompat zona (transisi halus) */
 let currentZone='kota';
@@ -132,7 +167,8 @@ const params=new URLSearchParams(location.search);
 if(params.get('kamera')==='jalanan'){camMode='jalanan';
   $('camZoneBtn').classList.remove('on');$('camStreetBtn').classList.add('on');}
 goZone(KotaLuas.ZONES.find(z=>z.id===params.get('zona'))||KotaLuas.ZONES[0]);
-if(params.get('waktu')){kota.setTimeOfDay(params.get('waktu'));
+if(params.get('tema')==='nyata')setTema('nyata');
+if(params.get('waktu')){kota.setTimeOfDay(params.get('waktu'));if(tema==='nyata')nyata.setTimeOfDay(params.get('waktu'));
   document.querySelectorAll('.timeBtn').forEach(x=>x.classList.toggle('on',x.dataset.time===params.get('waktu')));}
 cam.target.copy(cam.goalTarget);cam.theta=cam.goalTheta;cam.phi=cam.goalPhi;cam.dist=cam.goalDist;
 
@@ -165,7 +201,7 @@ el.addEventListener('wheel',e=>{
 /* mode waktu + efek */
 document.querySelectorAll('.timeBtn').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.timeBtn').forEach(x=>x.classList.toggle('on',x===b));
-  kota.setTimeOfDay(b.dataset.time);
+  kota.setTimeOfDay(b.dataset.time);if(tema==='nyata')nyata.setTimeOfDay(b.dataset.time);
 });
 let gateOpen=false;
 $('gateBtn').onclick=()=>{
@@ -205,6 +241,13 @@ function frame(t){
       st.setAnimasi('jalan');
     }else if(st.saatIni==='idle'||st.animasi==='idle')st.setAnimasi('lambai');
     st.update(dt);
+  });
+  if(tema==='nyata')wargaNyata.forEach(st=>{
+    const u=st.userData;u.fase+=dt*.14*u.arah;
+    const off=Math.sin(u.fase)*16;
+    if(u.vertikal){st.grup.position.set(u.x0,0,u.z0+off);st.grup.rotation.y=Math.cos(u.fase)*u.arah>0?0:Math.PI;}
+    else{st.grup.position.set(u.x0+off,0,u.z0);st.grup.rotation.y=Math.cos(u.fase)*u.arah>0?Math.PI/2:-Math.PI/2;}
+    st.setAnimasi('jalan');st.update(dt);
   });
   renderer.render(scene,camera);
 }
